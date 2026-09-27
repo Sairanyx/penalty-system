@@ -17,7 +17,7 @@
 #   3. Spot check a few of the resulting coordinates with the tape measure.
 
 version: 1
-layout_id: layout_A
+layout_id: track_2           # see docs/tracks/track2/
 units: metres
 
 # Outer edge of the drivable area.

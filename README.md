@@ -9,10 +9,11 @@ Nothing needs to happen in real time, at least version 1.
 
 ## Start here
 
-**[docs/PLAN.md](docs/PLAN.md)** - how the system works, the pipeline diagram,
-the week-by-week plan, and what we still need to decide.
+**[docs/PLAN.md](docs/PLAN.md)** - overview: how the system works, the six
+parts and who owns them, milestones, open questions.
 
-[docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) - running list of unknowns.
+Each part has its own doc in [docs/](docs/) (`Part0_Environment.md` to
+`Part6_Integration.md`).
 
 ## Development environment
 
@@ -24,15 +25,12 @@ git clone https://github.com/Sairanyx/id24-racecar.git
 cd id24-racecar
 ```
 
-Keep the repository in the Linux filesystem (`~/dev/id24-racecar`), not under
-`/mnt/c/`. Git is several times slower across the Windows bridge.
-
 ## Repository layout
 
 ```
 configs/     YAML configuration - cameras, track geometry, penalty rules
 data/        Recordings and derived data (NOT tracked by git)
-docs/        Plan and open questions
+docs/        Plan, one doc per part, Track 2 instructions
 notebooks/   Exploration only - never part of the pipeline
 scripts/     Command-line entry points
 src/id24/    Source code, one package per pipeline stage
@@ -68,4 +66,5 @@ Week 1 - meeting with Amin, getting to know each other, research on project.
 
 Week 2 - environment setup, discussion on architecture, camera installation.
 
-Open questions are tracked in [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md).
+Open questions are tracked in [docs/PLAN.md](docs/PLAN.md) and at the end of
+each part's doc.
