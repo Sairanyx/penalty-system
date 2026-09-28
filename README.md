@@ -1,8 +1,8 @@
 # ID24 - Autonomous Navigation Penalty System
 
-A computer-vision system that tracks a model car on a track using four
-ceiling-like-mounted cameras and assigns penalties based on the car's position
-relative to the track boundaries.
+A computer-vision system that tracks a model car on Track 2 using four
+slanted cameras and assigns penalties based on the car's position relative
+to the track boundaries.
 
 **Processing is offline.** Cameras record to disk and analysis is run afterwards.
 Nothing needs to happen in real time, at least version 1.
@@ -39,26 +39,65 @@ tests/       Tests
 
 ## Working on this repository
 
-`main` is protected. All I think should go through a branch and a pull request. Some ideas:
+`main` is protected. Pushing directly to `main` is blocked. All work goes
+through a branch and a pull request, which you can merge yourself.
+
+### Every change
+
+1. Start from the latest `main` and make a branch:
+
+   ```bash
+   git checkout main
+   git pull
+   git checkout -b feat/my-thing
+   ```
+
+2. Work, then commit and push the branch:
+
+   ```bash
+   git add .
+   git commit -m "One sentence saying what changed."
+   git push -u origin feat/my-thing
+   ```
+
+3. On GitHub: **Compare & pull request** -> check your changes in the
+   **Files changed** tab -> **Merge pull request** -> **Delete branch**.
+
+4. Update your laptop:
+
+   ```bash
+   git checkout main
+   git pull
+   git branch -d feat/my-thing
+   ```
+
+One task = one branch. Do not reuse old branches.
+
+Branch naming: `feat/` new work, `fix/` bug fixes, `docs/` documentation.
+
+### Conflicts
+
+If the pull request says **"This branch has conflicts"**, `main` changed in
+the same lines. Small ones: **Resolve conflicts** button on GitHub. Bigger
+ones, on your laptop:
 
 ```bash
-git checkout main
-git pull
-git checkout -b feat/my-thing
+git checkout feat/my-thing
+git pull origin main
+# fix the files between <<<<<<< and >>>>>>>, remove the markers
 git add .
-git commit -m "Describe what changed"
-git push -u origin feat/my-thing
-gh pr create
+git commit -m "Resolve conflict with main."
+git push
 ```
 
-Branch naming: `feat/` for new work, `fix/` for bug fixes, `docs/` for
-documentation.
+Keep branches small and pull `main` often to avoid conflicts.
 
-### I guess a good idea would be:
+### Rules
 
-1. **Not commit directly to `main`.**
-2. **Not commit video, datasets or model weights.** They live in shared (not sure where, maybe R&D Insight lab pc?)
-   storage, not in git. It has been gitignored but try to make sure.
+1. **Never commit video, datasets or model weights.** `data/` is gitignored.
+   Recordings live on the external drive and cloud storage (see
+   [docs/Part1_Capture.md](docs/Part1_Capture.md)).
+2. Commit messages are one sentence.
 
 ## Status
 
