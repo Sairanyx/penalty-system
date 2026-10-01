@@ -9,11 +9,12 @@ Nothing needs to happen in real time, at least version 1.
 
 ## Start here
 
-**[docs/Team_Plan_Claudia](docs/Team_Plan_Claudia.md)** - overview: how the system works, the six
+**[docs/team_plan/Team_Plan_Claudia.md](docs/team_plan/Team_Plan_Claudia.md)** - overview: how the system works, the six
 parts milestones, open questions.
 
-Each part has its own doc in [docs/](docs/) (`Part0_Environment.md` to
-`Part6_Integration.md`). But this is too much so maybe refer to Claudia's plan.
+The main plan is in [docs/team_plan/](docs/team_plan/), the one Claudia made.
+[docs/complicated_team_plan/](docs/complicated_team_plan/) is extra info we do
+not need for now.
 
 ## Development environment
 
@@ -197,7 +198,7 @@ Keep branches small and pull `development` often to avoid conflicts.
 
 1. **Never commit video, datasets or model weights.** `data/` is gitignored.
    Recordings live on the external drive and cloud storage (see
-   [docs/Part1_Capture.md](docs/Part1_Capture.md)).
+   [docs/complicated_team_plan/Part1_Capture.md](docs/complicated_team_plan/Part1_Capture.md)).
 2. **Never work directly on `main`.**
 3. Commit messages are one sentence.
 
@@ -207,5 +208,5 @@ Week 1 - meeting with Amin, getting to know each other, research on project.
 
 Week 2 - environment setup, discussion on architecture, camera installation.
 
-Open questions are tracked in [docs/PLAN.md](docs/PLAN.md) and at the end of
+Open questions are tracked in [docs/team_plan/Team_Plan_Claudia.md](docs/team_plan/Team_Plan_Claudia.md) and at the end of
 each part's doc.
