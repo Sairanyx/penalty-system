@@ -9,27 +9,74 @@ Nothing needs to happen in real time, at least version 1.
 
 ## Start here
 
-**[docs/PLAN.md](docs/PLAN.md)** - overview: how the system works, the six
-parts and who owns them, milestones, open questions.
+**[docs/Team_Plan_Claudia](docs/Team_Plan_Claudia.md)** - overview: how the system works, the six
+parts milestones, open questions.
 
 Each part has its own doc in [docs/](docs/) (`Part0_Environment.md` to
-`Part6_Integration.md`).
+`Part6_Integration.md`). But this is too much so maybe refer to Claudia's plan.
 
 ## Development environment
 
-- **Ubuntu 26.04 LTS** (via WSL2 on Windows)
-- Python 3.x  ?
+- **Any OS:** Linux, macOS or Windows. uv makes the environment the same
+  everywhere.
+- **Python 3.12**, managed by **uv** (installs Python too if missing)
+
+### Install uv (once per machine)
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh    # Linux / macOS
+
+```powershell
+winget install --id astral-sh.uv                    # Windows
+```
+
+### Set up the project (after cloning, see the git section below)
+
+```bash
+uv sync
+```
+
+This creates `.venv/` with Python 3.12 and the exact library versions from
+`uv.lock`. Run it again whenever someone changed the libraries (after
+`git pull`).
+
+### Using it
+
+| Task | Command |
+|------|---------|
+| Run a script | `uv run python scripts/my_script.py` |
+| Add a library | `uv add <name>`, then commit `pyproject.toml` and `uv.lock` |
+| Remove a library | `uv remove <name>`, then commit both files |
+| Update after a pull | `uv sync` |
+
+`uv run` uses the project environment automatically, no activating needed.
+
+**Committed:** `pyproject.toml` (which libraries), `uv.lock` (exact
+versions), `.python-version` (3.12). **Never committed:** `.venv/`
+(gitignored, each machine builds its own).
 
 ## Repository layout
 
 ```
-configs/     YAML configuration - cameras, track geometry, penalty rules
-data/        Recordings and derived data (NOT tracked by git)
-docs/        Plan, one doc per part, Track 2 instructions
-notebooks/   Exploration only - never part of the pipeline
-scripts/     Command-line entry points
-src/id24/    Source code, one package per pipeline stage
-tests/       Tests
+configs/           YAML configuration - cameras, track geometry, penalty rules
+data/              Recordings and derived data (NOT tracked by git)
+  incoming/          new videos straight from the cameras
+  raw/               organised sessions, never edited
+  processed/         frames, CSVs, results - can be regenerated
+docs/              Team plan, one doc per part, Track 2 instructions
+notebooks/         Exploration and experiments - never part of the pipeline
+scripts/           Command-line entry points
+src/id24/          Source code, one package per pipeline stage
+  capture/           recording, sync, ingest
+  calibration/       lens and camera pose, pixel to metres
+  detection/         finding the car
+  fusion/            combining cameras into one path
+  penalty/           track map and penalty rules
+  telemetry/         car data (later)
+tests/             Tests
+pyproject.toml     Python libraries (uv)
+uv.lock            Exact library versions (uv)
+.python-version    Python 3.12
 ```
 
 ## Working on this repository (git)
@@ -54,7 +101,11 @@ docs/notes    --+    daily work                    stable versions
 git clone https://github.com/Sairanyx/id24-racecar.git
 cd id24-racecar
 git checkout development
+uv sync
 ```
+
+No password prompts: log in once with the GitHub CLI (`gh auth login`,
+choose HTTPS and "Login with a web browser").
 
 GitHub opens on `main`, but **all work starts from `development`**.
 
