@@ -1,8 +1,8 @@
 car_marker:
   dictionary: DICT_4X4_50
   id: 0
-  size_m: null        #this is the measured black square after printing in m not cm
-  height_m: null      #this is the marker height above the floor so measured on the car, like floor to aruco code
+  size_m: 0.060       #this is the measured black square after printing in m not cm
+  height_m: 0.0635      #this is the marker height above the floor so measured on the car, like floor to aruco code
   orientation: "top edge of the marker points to the car's nose"
 
 floor_markers:         # for calibration not needed yet and will be different ID
