@@ -30,7 +30,7 @@ raw/<session>/cam*.mp4
    | Part 6  report   -> processed/<session>/report/  (plots, overlay video)
 ```
 
-Code lives in the existing packages under `src/id24/` (`detection`,
+Code lives in the existing packages under `src/penalty_system/` (`detection`,
 `fusion`, `penalty`, ...).
 
 ### One command

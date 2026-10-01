@@ -103,7 +103,7 @@ external drive alone is not enough - one person at a time, same bag as the
 laptop.
 
 - SSD over HDD, formatted exFAT (WSL sees it at `/mnt/d/`)
-- Label it "ID24 RAW - MASTER", track who has it
+- Label it "PENALTY-SYSTEM RAW - MASTER", track who has it
 - Clear cards and laptop only once files are **verified in two places**
 
 ---
