@@ -6,7 +6,7 @@
 # Hardware details are unknown until the cameras are installed. Fill in as
 # we learn them.
 #
-# Two calibrations per camera, produced by scripts in src/id24/calibration:
+# Two calibrations per camera, produced by scripts in src/penalty_system/calibration:
 #
 #   intrinsics  - lens distortion, from a ChArUco board. Done once per
 #                 camera, valid until the lens or zoom changes.
