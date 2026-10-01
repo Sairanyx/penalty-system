@@ -82,7 +82,7 @@ built and tested on its own - even with fake data before cameras arrive.
 | 5 | Track and penalty rules | TBD | [Part5_Track_Penalty.md](Part5_Track_Penalty.md) |
 | 6 | Integration, evaluation, lead | Eddie | [Part6_Integration.md](Part6_Integration.md) |
 
-Track 2 assembly and map: [tracks/track2/README.md](tracks/track2/README.md)
+Track 2 assembly and map: [tracks/track2/TRACK2.md](../tracks/track2/TRACK2.md)
 
 Buddies (review each other's pull requests, cover when someone is away):
 1 - 2, 3 - 6, 4 - 5.
