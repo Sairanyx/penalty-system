@@ -1,0 +1,40 @@
+# All capture settings. Password is not here: set CAMERA_PASSWORD in .env
+
+camera:
+  user: admin
+  password_env: CAMERA_PASSWORD
+  port: 554
+  # main = full resolution (needed for annotation/detection), sub = low resolution
+  stream: h264Preview_01_main
+
+# IP setup
+cameras:
+  cam1: {ip: 192.168.1.101}
+  cam2: {ip: 192.168.1.102}
+  cam3: {ip: 192.168.1.103}
+  cam4: {ip: 192.168.1.104}
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+
+recording:
+  ffmpeg: ffmpeg
+  ffprobe: ffprobe
+  rtsp_transport: tcp
+  start_timeout_s: 30    # wait this long for all cameras to connect before aborting
+  keep_mkv: false        # recording goes to .mkv (crash-safe), then -c copy to .mp4
+
+flash:                   # sync flash finder
+  mode: torch            # torch = phone torch/lamp switched on in view | lights = whole room brighter
+  search_window_s: 90    # look for the flash in the first N seconds
+  rise_threshold: 50     # how much brighter (gray levels) a pixel must get
+  bright_level: 225      # torch mode: the new pixels must be at least this bright
+  min_ratio: 1.5         # best candidate must beat the 2nd by this factor, else "check manually"
+
+frames:                  # vid_to_photos.py
+  fps: 15                 # frames per second, per camera
+  format: jpg            # jpg | png
+  jpeg_quality: 95
+  png_compression: 3     # 0..9 (lossless anyway)
+  skip_after_flash_s: 2  # ignore the first seconds after the flash
