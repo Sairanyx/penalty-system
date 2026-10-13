@@ -32,7 +32,7 @@ def _scores(video_path, window_s: float, mode: str, rise: int, bright_level: int
             s = 0.0
             if mode == "lights":
                 if hist:
-                    s = float(((g.astype(np.int16) - hist[-1].astype(np.int16)) > rise).mean())
+                    s = float(g.mean() - hist[-1].mean())   # how much brighter the whole image got
             elif len(hist) >= 5:
                 ref = np.max(hist[-5:-1], axis=0).astype(np.int16)   
                 m = ((g.astype(np.int16) - ref) > rise) & (g >= bright_level)

@@ -35,17 +35,25 @@ def main() -> int:
         if not cap.isOpened():
             sys.exit(f"Cannot open {c}.mp4")
     length = {c: int(caps[c].get(cv2.CAP_PROP_FRAME_COUNT)) for c in cams}
-    pos = {c: -1 for c in cams}     
+    pos = {c: -0 for c in cams}     
 
     t_min = -min(flash[c] for c in cams)
     t_max = min(length[c] - 1 - flash[c] for c in cams)
 
     def frame(c, idx):
-        if pos[c] != idx:
-            caps[c].set(cv2.CAP_PROP_POS_FRAMES, idx)
+        # jumping with CAP_PROP_POS_FRAMES is not frame-exact in these recordings,
+        # so read forward from where we are (or start over when going back)
+        if idx < pos[c]:
+            caps[c].release()
+            caps[c] = cv2.VideoCapture(str(sdir / f"{c}.mp4"))
+            pos[c] = 0
+        while pos[c] < idx:
+            caps[c].grab()              # skip a frame without converting it
+            pos[c] += 1
         ok, f = caps[c].read()
         pos[c] = idx + 1
         return cv2.resize(f, (TILE_W, TILE_H)) if ok else np.zeros((TILE_H, TILE_W, 3), np.uint8)
+
 
     def show(t):
         tiles = []
