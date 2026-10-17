@@ -1,14 +1,51 @@
-""" This config is to load the YAML config files from folder configs
-wherever the script is run from."""
+"""Loads the YAML files in configs/ and the settings in .env, from wherever a script is run."""
 
+import os
+from functools import lru_cache
 from pathlib import Path
 
 import yaml
+from dotenv import load_dotenv
 
-ROOT = Path(__file__).resolve().parents[2]   # this means this file and up 2 folders so the repo root
-CONFIGS = ROOT / "configs"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]   # this file, up 2 folders = repo root
+CONFIGS = PROJECT_ROOT / "configs"
+load_dotenv(PROJECT_ROOT / ".env")
 
-def load_config(name):
-    """Loads configs/...yaml and returns it as a dict"""
-    with open(CONFIGS / f"{name}.yaml") as f:
-        return yaml.safe_load(f)
+
+@lru_cache(maxsize=None)
+def load_config(name="capture"):
+    """Loads configs/<name>.yaml as a dict, e.g. load_config("markers")."""
+    with open(CONFIGS / f"{name}.yaml", encoding="utf-8") as f:
+        return yaml.safe_load(f) or {}
+
+
+def data_root():
+    """Where data/ lives: DATA_DIR from .env if set, else the repo folder."""
+    return Path(os.getenv("DATA_DIR") or PROJECT_ROOT)
+
+
+def raw_dir(cfg):
+    return data_root() / cfg["paths"]["raw_dir"]
+
+
+def processed_dir(cfg):
+    return data_root() / cfg["paths"]["processed_dir"]
+
+
+def camera_urls(cfg, only=None):
+    """{cam_id: rtsp url} for every camera in capture.yaml, or only the ones in `only`."""
+    cam = cfg["camera"]
+    password = os.getenv(cam["password_env"])
+    if not password:
+        raise RuntimeError(f"{cam['password_env']} is not set. Put it in .env")
+
+    cams = cfg["cameras"]
+    if only:
+        unknown = [c for c in only if c not in cams]
+        if unknown:
+            raise RuntimeError(f"unknown camera(s): {', '.join(unknown)}")
+        cams = {c: cams[c] for c in only}
+
+    # password used as is: fine for ours, but @ : / in a password would break the url
+    return {c: f"rtsp://{cam['user']}:{password}@{v['ip']}:{cam['port']}/{cam['stream']}"
+            for c, v in cams.items()}
