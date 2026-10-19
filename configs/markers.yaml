@@ -10,7 +10,7 @@ floor_markers:         # for calibration not needed yet and will be different ID
   ids: [10, 11, 12, 13, 14, 15, 16, 17]
 
 charuco_board:         #just the metal board we use, for lens calibration
-  squares: [9, 12]     # this is the squares horizontally and vertically
+  squares: [12, 9]     # columns, rows (OpenCV order). [9, 12] finds no corners
   square_size_m: 0.060 # in meters again
   marker_size_m: 0.047 # in meters
   dictionary: DICT_5X5_100
