@@ -1,0 +1,26 @@
+camera: cam2
+date: '2026-10-22'
+image_size:
+- 2880
+- 1616
+frames_used: 60
+reprojection_error_px: 1.1385
+camera_matrix:
+- - 1652.019532233101
+  - 0.0
+  - 1454.9785728547067
+- - 0.0
+  - 1648.7425271740074
+  - 822.4905592294339
+- - 0.0
+  - 0.0
+  - 1.0
+distortion:
+- -0.34286287637665364
+- 0.11352962489198266
+- -0.0012938444900837686
+- 0.00030838299353021773
+- -0.017820658182628294
+videos:
+- /run/media/sairanyx/E476-F3F3/data/raw/2026-10-19_s03_calib_cam2/cam2.mp4
+- /run/media/sairanyx/E476-F3F3/data/raw/2026-10-19_s04_calib_cam2_bottom/cam2.mp4
