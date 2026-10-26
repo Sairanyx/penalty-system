@@ -4,7 +4,7 @@
 
 o_to_r: 3.0
 
-border:            # TODO measure with a ruler at corner A. These are estimates from the camera images.
+border:            # measured with a ruler 2026-10-26. Plate 0.84 x 0.595 m, pattern 0.72 x 0.54 m
   along: 0.06      # along the edge A -> B
   across: 0.03     # from the edge A -> B into the board
 
@@ -12,7 +12,7 @@ placements: [p1, p2, p3, p4, p5, p6, p7, p8]
 
 # name: [from O, from R, side]   side: +1 = p7 side (+x), -1 = p8 side (-x), 0 = on the line
 marks:
-  p1 B: [0.84, 2.15, 0]       # TODO from O not measured, plate length used
+  p1 B: [0.85, 2.15, 0]       # chalk mark slightly outside the plate corner
   p2 A: [2.33, 1.39, 1]
   p2 B: [3.09, 1.04, 1]
   p3 A: [2.45, 1.615, -1]
