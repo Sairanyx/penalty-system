@@ -21,7 +21,8 @@ from penalty_system.calibration.floor import board_to_world, placements
 CAMERAS = ["cam1", "cam2", "cam3", "cam4"]
 STEP = 10          # look at every 10th frame, the board does not move
 MIN_CORNERS = 6    # a placement is only used if the camera sees at least this many corners
-MAX_ERROR = 2.0    # px, above this the worst placement is dropped (as long as 3 are left)
+MAX_OFF_CM = 6.0   # a placement that lands further than this from its tape position is dropped (as long as 3 are left).
+                   # Only for real measuring slips: dropping 3 to 5 cm ones made the cameras agree less (tested 2026-10-26)
 
 
 def load_lens(cam):
@@ -70,6 +71,24 @@ def solve(world_points, image_points, camera_matrix, distortion):
     return rvec, tvec, rms(world, image), per_placement
 
 
+def off_cm(world_points, image_points, camera_matrix, distortion):
+    """For every placement: solve the pose WITHOUT it, then see where its corners land on the floor.
+    Returns how far (cm) that is from where the tape measure put them.
+    Done in cm and not px, because a board close to the camera has many px per cm."""
+    result = []
+    for k in range(len(world_points)):
+        others_w = world_points[:k] + world_points[k + 1:]
+        others_i = image_points[:k] + image_points[k + 1:]
+        rvec, tvec, _, _ = solve(others_w, others_i, camera_matrix, distortion)
+        rotation, _ = cv2.Rodrigues(rvec)
+        position = (-rotation.T @ tvec).flatten()
+        normalised = cv2.undistortPoints(image_points[k].reshape(-1, 1, 2), camera_matrix, distortion).reshape(-1, 2)
+        rays = np.column_stack([normalised, np.ones(len(normalised))]) @ rotation
+        on_floor = position + (-position[2] / rays[:, 2])[:, None] * rays
+        result.append(float(np.hypot(*(on_floor[:, :2] - world_points[k][:, :2]).mean(axis=0))) * 100)
+    return result
+
+
 def main():
     board, detector = load_board()
     floor = config.load_config("floor_points")
@@ -92,15 +111,16 @@ def main():
             image_points.append(in_image.reshape(-1, 2))
             used.append(f"{p} ({len(on_board)})")
 
-        # solve, and while the fit is poor drop the placement that fits worst (a tape measuring slip)
+        # while one placement disagrees with the others by more than MAX_OFF_CM, drop it (a tape measuring slip)
         dropped = []
-        while True:
-            rvec, tvec, error, per_placement = solve(world_points, image_points, camera_matrix, distortion)
-            worst = int(np.argmax(per_placement))
-            if error <= MAX_ERROR or len(used) <= 3:
+        while len(used) > 3:
+            off = off_cm(world_points, image_points, camera_matrix, distortion)
+            worst = int(np.argmax(off))
+            if off[worst] <= MAX_OFF_CM:
                 break
-            dropped.append(used[worst])
+            dropped.append(f"{used[worst]} {off[worst]:.1f}cm")
             del world_points[worst], image_points[worst], used[worst]
+        rvec, tvec, error, _ = solve(world_points, image_points, camera_matrix, distortion)
         world = np.vstack(world_points)
         rotation, _ = cv2.Rodrigues(rvec)
         position = (-rotation.T @ tvec).flatten()     # camera position in the world
