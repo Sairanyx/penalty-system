@@ -49,3 +49,31 @@ def make_top_view(frames, cameras):
         out[use] = image[use]
         best[use] = off_centre[use]
     return out
+
+
+def merge_masks(masks, cameras, blur=4, threshold=0.25):
+    """masks: {cam: 0/255 mask in camera pixels}. Returns a 0/255 top view mask where every
+    camera that sees a spot gets a vote, not just the best one. Cameras count more near
+    their image centre, so where two cameras meet the result blends from one to the other
+    instead of jumping. The blur lets two slightly shifted lines average into one in between."""
+    X, Y = grid()
+    floor = np.column_stack([X.ravel(), Y.ravel(), np.zeros(X.size)])
+    votes = np.zeros(X.shape)
+    weights = np.zeros(X.shape)
+
+    for name, cam in cameras.items():
+        mask = masks[name]
+        h, w = mask.shape[:2]
+        pix = cam.world_to_pixel(floor).reshape(X.shape + (2,)).astype(np.float32)
+        seen = cv2.remap(mask, pix[..., 0], pix[..., 1], cv2.INTER_LINEAR).astype(np.float64) / 255
+        seen = cv2.GaussianBlur(seen, (0, 0), blur)
+
+        in_front = (((floor - cam.position) @ cam.rotation.T)[:, 2] > 0).reshape(X.shape)
+        off_centre = np.maximum(np.abs(pix[..., 0] - w / 2) / (w / 2), np.abs(pix[..., 1] - h / 2) / (h / 2))
+        # 0 at the image edge. To the power 4 so a camera far from its centre (blurry, small) barely counts
+        weight = np.where(in_front & (off_centre < 0.95), 0.95 - off_centre, 0) ** 4
+
+        votes += weight * seen
+        weights += weight
+    share = votes / np.maximum(weights, 1e-9)
+    return ((share > threshold) & (weights > 0)).astype(np.uint8) * 255
