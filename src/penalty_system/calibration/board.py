@@ -1,5 +1,7 @@
 """ This is for the ChArUco board that is used for the lens calibration 
-and is built from the configs/markers.yaml mainly"""
+and is built from the configs/markers.yaml mainly where the board's dimensions
+are specified.
+"""
 
 import cv2
 
