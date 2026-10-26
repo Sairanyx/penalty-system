@@ -50,13 +50,13 @@ scoring:
   # sum | worst | mean
   method: sum
 
-# Car dimensions. Boundary contact is the car's edge, not its centre.
-# TODO: remeasure properly. Wheel spacing is adjustable, so recheck if
-# anyone changes the setup.
+# Car dimensions, measured 2026-10-26. Boundary contact is the car's edge, not its centre.
+# Wheel spacing is adjustable, so remeasure if anyone changes the setup.
 car:
-  length_metres: 0.38         # incl. rear wing?
-  body_width_metres: 0.14
-  track_width_metres: 0.185   # outer wheel to outer wheel
+  length_metres: 0.375        # front to back
+  body_width_metres: 0.14     # not remeasured yet
+  track_width_metres: 0.18    # outer wheel to outer wheel
+  height_metres: 0.07         # floor to roof
 
   # Wheels are wider than the body and are what touch the floor.
-  contact_width: track_width_metres
+  contact_width_metres: 0.18  # same as track_width_metres: the wheels touch the tape
