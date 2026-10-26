@@ -1,3 +1,5 @@
+"""Loads the YAML files in configs/ and the settings in .env, from wherever a script is run."""
+
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -5,14 +7,15 @@ from pathlib import Path
 import yaml
 from dotenv import load_dotenv
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]   # this file, up 2 folders = repo root
+CONFIGS = PROJECT_ROOT / "configs"
 load_dotenv(PROJECT_ROOT / ".env")
 
 
-@lru_cache(maxsize=1)
-def load_config():
-    path = PROJECT_ROOT / "configs" / "capture.yaml"
-    with path.open("r", encoding="utf-8") as f:
+@lru_cache(maxsize=None)
+def load_config(name="capture"):
+    """Loads configs/<name>.yaml as a dict, e.g. load_config("markers")."""
+    with open(CONFIGS / f"{name}.yaml", encoding="utf-8") as f:
         return yaml.safe_load(f) or {}
 
 
@@ -34,7 +37,7 @@ def camera_urls(cfg, only=None):
     cam = cfg["camera"]
     password = os.getenv(cam["password_env"])
     if not password:
-        raise RuntimeError(f"{cam['password_env']} is not set. Put it in .env file that stays on your machine gitignored")
+        raise RuntimeError(f"{cam['password_env']} is not set. Put it in .env")
 
     cams = cfg["cameras"]
     if only:
@@ -46,4 +49,3 @@ def camera_urls(cfg, only=None):
     # password used as is: fine for ours, but @ : / in a password would break the url
     return {c: f"rtsp://{cam['user']}:{password}@{v['ip']}:{cam['port']}/{cam['stream']}"
             for c, v in cams.items()}
-

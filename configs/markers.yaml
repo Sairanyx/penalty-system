@@ -1,17 +1,20 @@
-car_marker:
-  dictionary: DICT_4X4_50
-  id: 0
-  size_m: 0.060       #this is the measured black square after printing in m not cm
-  height_m: 0.0635      #this is the marker height above the floor so measured on the car, like floor to aruco code
-  orientation: "top edge of the marker points to the car's nose"
+# Not used anymore and it is kept for history.
+# car_marker: the marker on the car was too small for the cameras, car is detected with YOLO instead.
+# floor_markers: replaced by the ChArUco board lying on the floor (p1 to p13).
+#
+# car_marker:
+#   dictionary: DICT_4X4_50
+#   id: 0
+#   size_m: 0.060         # the measured black square after printing, in m not cm
+#   height_m: 0.0635      # marker height above the floor, measured on the car
+#   orientation: "top edge of the marker points to the car's nose"
+#
+# floor_markers:
+#   dictionary: DICT_4X4_50
+#   ids: [10, 11, 12, 13, 14, 15, 16, 17]
 
-floor_markers:         # for calibration not needed yet and will be different ID
-  dictionary: DICT_4X4_50
-  ids: [10, 11, 12, 13, 14, 15, 16, 17]
-
-charuco_board:         #just the metal board we use, for lens calibration
-  squares: [9, 12]     # this is the squares horizontally and vertically
-  square_size_m: 0.060 # in meters again
-  marker_size_m: 0.047 # in meters
+charuco_board:         # the metal board and it is used for the lens calibration and on the floor for the camera poses
+  squares: [12, 9]     # columns, rows (OpenCV order). [9, 12] finds no corners
+  square_size_m: 0.060 # in metres
+  marker_size_m: 0.047 # in metres
   dictionary: DICT_5X5_100
-  
