@@ -1,0 +1,21 @@
+camera: cam2
+date: '2026-10-26'
+placements_used:
+- p1 (8)
+- p5 (29)
+- p6 (43)
+placements_dropped: []
+points_used: 80
+reprojection_error_px: 1.678
+rvec:
+- 0.9446362715680542
+- 2.5809186329346403
+- -0.912387972549369
+tvec:
+- -0.06450455676116065
+- -0.18674284696016147
+- 2.87622422736573
+camera_position_m:
+- 1.2496
+- 1.5158
+- 2.1102
