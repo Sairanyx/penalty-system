@@ -27,7 +27,7 @@ def empty_frame(video, count=15):
     cap = cv2.VideoCapture(str(video))
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     frames = []
-    for index in np.linspace(500, total - 100, count).astype(int):
+    for index in np.linspace(0.1 * total, 0.9 * total, count).astype(int):   # skip the start and end
         cap.set(cv2.CAP_PROP_POS_FRAMES, index)
         ok, frame = cap.read()
         if ok:
