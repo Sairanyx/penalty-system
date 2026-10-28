@@ -1,4 +1,4 @@
-# ID24 - Autonomous Navigation Penalty System
+# penalty-system - Autonomous Navigation Penalty System
 
 A computer-vision system that tracks a model car on Track 2 using four
 slanted cameras and assigns penalties based on the car's position relative
@@ -67,7 +67,7 @@ data/              Recordings and derived data (NOT tracked by git)
 docs/              Team plan, one doc per part, Track 2 instructions
 notebooks/         Exploration and experiments - never part of the pipeline
 scripts/           Command-line entry points
-src/id24/          Source code, one package per pipeline stage
+src/penalty_system/  Source code, one package per pipeline stage
   capture/           recording, sync, ingest
   calibration/       lens and camera pose, pixel to metres
   detection/         finding the car
@@ -99,8 +99,8 @@ docs/notes    --+    daily work                    stable versions
 ### First time setup
 
 ```bash
-git clone https://github.com/Sairanyx/id24-racecar.git
-cd id24-racecar
+git clone https://github.com/Sairanyx/penalty-system.git
+cd penalty-system
 git checkout development
 uv sync
 ```

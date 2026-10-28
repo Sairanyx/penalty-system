@@ -40,7 +40,7 @@ from any machine.
 ## 4. Setup with uv
 
 Base system: Ubuntu 26.04 LTS on WSL2. Keep the repo in the Linux
-filesystem (`~/dev/id24-racecar`), not under `/mnt/c/`.
+filesystem (`~/dev/penalty-system`), not under `/mnt/c/`.
 
 ```bash
 # install uv (once per machine)
