@@ -1,4 +1,4 @@
-"""Loads the YAML files in configs/ and the settings in .env, from wherever a script is run."""
+"""Loads the YAML files in configs/ and the settings in .env from wherever a script is run."""
 
 import os
 from functools import lru_cache
@@ -7,16 +7,20 @@ from pathlib import Path
 import yaml
 from dotenv import load_dotenv
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]   # this file, up 2 folders = repo root
+PROJECT_ROOT = Path(__file__).resolve().parents[2]   # this file and up 2 folders = repo root
 CONFIGS = PROJECT_ROOT / "configs"
 load_dotenv(PROJECT_ROOT / ".env")
 
 
-@lru_cache(maxsize=None)
+@lru_cache(maxsize=None) # remembers each file after the first read until the program ends
 def load_config(name="capture"):
-    """Loads configs/<name>.yaml as a dict, e.g. load_config("markers")."""
-    with open(CONFIGS / f"{name}.yaml", encoding="utf-8") as f:
-        return yaml.safe_load(f) or {}
+    """This function reads configs/<name>.yaml and gives back a dict, e.g. load_config("markers")."""
+    path = CONFIGS / (name + ".yaml")
+    if not path.exists():
+        raise FileNotFoundError(f"No file {name}.yaml in {CONFIGS}. Maybe check the spelling.")
+    with open(path, encoding="utf-8") as f: # this opens the file and closes it again by itself once done
+        data = yaml.safe_load(f)
+    return data
 
 
 def data_root():
