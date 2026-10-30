@@ -1,0 +1,1 @@
+- make paths and dirs in one place and same for all scripts, final nice touch and test, after demo 1: rewrite calibration simply, config.py path constants"
