@@ -25,7 +25,10 @@ def load_config(name="capture"):
 
 def data_root():
     """Where data/ lives: DATA_DIR from .env if set, else the repo folder."""
-    return Path(os.getenv("DATA_DIR") or PROJECT_ROOT)
+    data_dir = os.getenv("DATA_DIR") # looks at the environment and .env is loaded on it from line 12
+    if data_dir:
+        return Path(data_dir) # it will return this if set 
+    return PROJECT_ROOT # if not it will return the default set on line 10 in this script
 
 
 def raw_dir(cfg):
