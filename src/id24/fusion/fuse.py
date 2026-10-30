@@ -71,6 +71,14 @@ def fuse_positions(
     if expected_cameras <= 0:
         raise ValueError("expected_cameras must be greater than zero")
 
+    seen_times: set[float] = set()
+    for time_s in times:
+        if not isfinite(time_s):
+            raise ValueError("time values must be finite numbers")
+        if time_s in seen_times:
+            raise ValueError(f"duplicate timestamp in times: {time_s!r}")
+        seen_times.add(time_s)
+
     observations_by_time: dict[float, list[CameraObservation]] = {
         time_s: [] for time_s in times
     }

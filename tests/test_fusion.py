@@ -110,6 +110,14 @@ class FusePositionsTests(unittest.TestCase):
 
         self.assertAlmostEqual(result["confidence"], 0.5)
 
+    def test_rejects_duplicate_timestamps_in_the_output_grid(self) -> None:
+        observations: list[CameraObservation] = [
+            {"camera": "cam1", "time_s": 0.0, "x_m": 0.0, "y_m": 0.0},
+        ]
+
+        with self.assertRaisesRegex(ValueError, "duplicate timestamp"):
+            fuse_positions([0.0, 0.0], observations)
+
 
 if __name__ == "__main__":
     unittest.main()
