@@ -1,20 +1,22 @@
 import argparse
-from pathlib import Path
 import cv2
 from ultralytics import YOLO
+
+from penalty_system import config
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Run YOLO car detection on a 4-camera session.")
     parser.add_argument("--session", type=str, required=True, help="Session folder name")
-    parser.add_argument("--weights", type=str, default="models/weights.pt", help="Path to YOLO model weights")
+    parser.add_argument("--weights", type=str, default=str(config.PROJECT_ROOT / "models" / "weights.pt"), help="Path to YOLO model weights")
     return parser.parse_args()
 
 def main():
     args = parse_args()
     session = args.session
 
-    raw_dir = Path(f"data/raw/{session}")
-    output_dir = Path(f"data/processed/{session}/detections")
+    cfg = config.load_config()
+    raw_dir = config.raw_dir(cfg) / session    # uses DATA_DIR from .env if set
+    output_dir = config.processed_dir(cfg) / session / "detections"
     output_dir.mkdir(parents=True, exist_ok=True)
 
     if not raw_dir.exists():
