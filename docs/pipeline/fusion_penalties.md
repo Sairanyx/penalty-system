@@ -1,28 +1,41 @@
 # Fusion to penalties
 
-What penalties gets from fusion, what it needs to do and why.
+What fusion gives to penalties, what penalties does with it and why.
+
+- **Fusion (Shahana):** the `fused.csv` part below is what your script must write.
+- **Penalties (Hetvi):** this is your input. Read `penalties_final.md` next for what you give at the end.
 
 ```
-fused.csv + configs/track.yaml + configs/penalties.yaml  ->  penalties  ->  events.csv + score.txt + track_events.png
+fused.csv + configs/track.yaml + configs/penalties.yaml  ->  penalties  ->  deviation.csv + events.csv + score.txt + track_events.png
 ```
 
-## What you get
+## What penalties gets
 
 The data is on the shared drive, same folder names as here.
 
-**1. The car track from fusion:** `data/processed/<session>/fused.csv`
+**1. The car track from fusion:** `data/processed/<session>/fused.csv`, written by `scripts/fusion/fuse_session.py`
 
 ```
-time_ms,x_m,y_m,cameras
-0,1.148,0.821,3
-40,1.151,0.823,3
+time_ms,x_m,y_m,confidence,cameras,spread_m,status
+0,1.148,0.821,0.912,3,0.031,measured
+40,1.151,0.823,0.925,4,0.042,measured
+80,,,,0,,unknown
 ```
 
-| Column | What |
-|---|---|
-| `time_ms` | time since the flash, the same for all cameras |
-| `x_m`, `y_m` | centre of the car on the floor in metres |
-| `cameras` | how many cameras saw it, 1 is less trustworthy |
+One row every 40 ms, from the flash to the end of the recording.
+
+| Column | What | Why penalties needs it |
+|---|---|---|
+| `time_ms` | time since the flash, the same for all cameras | to say when a penalty happened |
+| `x_m`, `y_m` | centre of the car on the floor in metres, empty when unknown | compared with `configs/track.yaml`, same metres |
+| `confidence` | average YOLO confidence of the cameras, 0 to 1 | a low value can mean a wrong detection |
+| `cameras` | how many cameras saw it | 1 camera is less trustworthy |
+| `spread_m` | largest distance between the cameras used | shows how much the cameras agreed |
+| `status` | `measured` or `unknown` | tells penalties which rows to use |
+
+The names follow the rest of the pipeline: `time_ms` is always ms, `_m` means metres, `confidence` is always how sure YOLO was.
+
+**Skip every `unknown` row.** No camera saw the car then. Do not count it as a touch and do not reuse the last position.
 
 **2. The track map:** `configs/track.yaml`, in the same metres as `fused.csv`. Each line is a list of `[x, y]` points that goes all the way round.
 
@@ -52,7 +65,7 @@ For every row of `fused.csv`:
 
 - Same metres everywhere, so no conversion is needed. A point and a line can be compared directly.
 - Times are from the flash, so an event time like 12400 ms can be found again in every video.
-- Counting per event and not per row is fair, because a row is not a fixed time step.
+- Counting per event and not per row is fair. A 2 second touch is one mistake, not 50.
 
 ## Tip
 
