@@ -1,6 +1,6 @@
 import unittest
 
-from id24.fusion.fuse import CameraObservation, fuse_positions
+from penalty_system.fusion.fuse import CameraObservation, fuse_positions
 
 
 class FusePositionsTests(unittest.TestCase):
