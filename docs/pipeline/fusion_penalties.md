@@ -9,18 +9,35 @@ What fusion gives to penalties, what penalties does with it and why.
 fused.csv + configs/track.yaml + configs/penalties.yaml  ->  penalties  ->  deviation.csv + events.csv + score.txt + track_events.png
 ```
 
-## What penalties gets
+## Where to find the data
 
-The data is on the shared drive, same folder names as here.
+Use the centre session `2026-10-13_s01_track2_centre`, 5 laps driven on the white line. It is on OneDrive, from the link I emailed last week.
+
+Download these two files and keep the same folders:
+
+```
+data/processed/2026-10-13_s01_track2_centre/fused.csv          your input, the car track
+data/processed/2026-10-13_s01_track2_centre/fused_check.png    fused.csv drawn on the track map
+```
+
+Put them in `data/` in the repo, or put the path of the folder that holds `data/` in your `.env` as `DATA_DIR`. Your script then finds them through `config`.
+
+Open `fused_check.png` first. It shows the 5 laps on the white line, so you know what your input looks like. The colour is `spread_m`. You can draw it again with `uv run python scripts/fusion/plot_fused.py --session 2026-10-13_s01_track2_centre`.
+
+`configs/track.yaml` and `configs/penalties.yaml` are in the repo, no need to download them.
+
+## What penalties gets
 
 **1. The car track from fusion:** `data/processed/<session>/fused.csv`, written by `scripts/fusion/fuse_session.py`
 
 ```
 time_ms,x_m,y_m,confidence,cameras,spread_m,status
-0,1.148,0.821,0.912,3,0.031,measured
-40,1.151,0.823,0.925,4,0.042,measured
-80,,,,0,,unknown
+0,1.1456,0.8217,0.9153,4,0.0547,measured
+40,1.1456,0.8217,0.9155,4,0.0547,measured
+80,1.1456,0.8217,0.9155,4,0.0547,measured
 ```
+
+These are the first rows of the file. The car is still standing at the start, so the numbers do not change yet. A row no camera saw would look like `80,,,,0,,unknown`. This session has none, but your script should still skip them.
 
 One row every 40 ms, from the flash to the end of the recording.
 
