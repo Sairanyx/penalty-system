@@ -64,48 +64,31 @@ flash_ms:
 - **The times never line up exactly.** cam1 can have a frame at 2000 ms and cam2 at 2013 ms.
 - **The cameras agree well.** After syncing, two cameras put the car 3 to 5 cm apart (median). Part of this is the car moving between the two frames.
 
-## What is already done
+## What fusion does
 
-Your `fuse.py` is now in the project package:
+Two files do the work:
 
 ```
-src/penalty_system/fusion/fuse.py     (moved from src/id24/fusion/fuse.py, code not changed)
-tests/test_fusion.py                  (import changed to penalty_system, all 8 tests pass)
+scripts/fusion/fuse_session.py        reads the CSVs, syncs them, puts them on a time grid, writes fused.csv
+src/penalty_system/fusion/fuse.py     fuse_positions: combines the cameras at one grid time
 ```
-
-`fuse_positions` does the combining well: average, outlier rejection, number of cameras, spread and status.
-
-## What is missing
-
-`fuse_positions` needs times that match exactly. Real camera times never do. On the centre session only 1 moment out of about 2200 has the exact same time in all 4 cameras. So almost every row comes out `unknown` if the CSVs go in directly.
-
-The missing part is one script that reads the CSVs, syncs them, puts them on a shared time grid and then calls `fuse_positions`.
-
-## To do: `scripts/fusion/fuse_session.py`
-
-Work on the branch `feat/fusion-session`. Look at `scripts/fusion/detections_to_world.py` for the style: short functions, `argparse` for `--session`, folders from `config`.
 
 ```
 uv run python scripts/fusion/fuse_session.py --session 2026-10-13_s01_track2_centre
+uv run python scripts/fusion/plot_fused.py --session 2026-10-13_s01_track2_centre
 ```
 
 ### Step 1. Read the flash times
 
-- Open `data/raw/<session>/session.yaml` with `yaml.safe_load` and take `flash_ms`.
-- Get the folder with `config.raw_dir(config.load_config()) / session`. This also works when the data is on an external drive (`DATA_DIR` in `.env`).
+`read_flash` opens `data/raw/<session>/session.yaml` and takes `flash_ms`. The folder comes from `config`, so it also works when the data is on an external drive (`DATA_DIR` in `.env`).
 
 ### Step 2. Read each camera and sync
 
-- For each of `cam1` ... `cam4` read `data/processed/<session>/world/camN.csv` with `csv.DictReader`.
-- Skip a camera if its file is missing.
-- For every row: `synced = float(time_ms) - flash_ms[cam]`. Now 0 is the flash for every camera.
-- Drop rows with `synced < 0`. They are before the start.
+`read_camera` reads `world/camN.csv` and computes `synced = time_ms - flash_ms[cam]` for every row. Now 0 is the flash for every camera. Rows with `synced < 0` are before the start and are dropped. A camera without a file is skipped.
 
 ### Step 3. Put each row on the time grid
 
-The grid is 0, 40, 80, 120 ms ... (`STEP_MS = 40`, about one frame per camera).
-
-Do not search for the closest row per grid point. Turn it around: send each row to its nearest grid point.
+Exact times never match between cameras. On the centre session only 1 moment out of about 2200 has the same time in all 4 cameras. So every row is moved to its nearest point on a grid of 0, 40, 80, 120 ms ... (`STEP_MS = 40`, about one frame per camera).
 
 ```
 grid_ms = round(synced / STEP_MS) * STEP_MS
@@ -113,38 +96,53 @@ grid_ms = round(synced / STEP_MS) * STEP_MS
 2026 -> 50.65 -> 51 -> 2040
 ```
 
-`round` means a row is always within 20 ms of its grid point. If two rows of one camera land on the same grid point, keep the one closer to it. A dict per camera `{grid_ms: row}` makes this easy.
+`round` means a row is always within 20 ms of its grid point. If two rows of one camera land on the same point, `snap_to_grid` keeps the closer one.
 
-### Step 4. Call `fuse_positions`
+### Step 4. Combine the cameras
 
-- `times`: every grid point from 0 to the last one, `list(range(0, last + STEP_MS, STEP_MS))`. Include points with no camera, so gaps show up as `unknown`.
-- `observations`: one dict per camera per grid point, `{"camera": cam, "time_s": grid_ms, "x_m": x, "y_m": y}`. The key is called `time_s` in your code but we put ms in it. It only has to match `times` exactly.
-- `fuse_positions(times, observations, outlier_threshold_m=0.10)`. Use 0.10 m, not 0.05 m. Two cameras are normally 3 to 5 cm apart on the moving car, so 5 cm would reject good cameras.
+`fuse_positions` gets every grid point from 0 to the last one, and one observation per camera per grid point. For each grid point it:
+
+1. takes the cameras that have a row there
+2. leaves out a camera that is more than 0.10 m from the others (`OUTLIER_M`), but only when it is clear which one is wrong
+3. averages `x_m`, `y_m` and the YOLO `confidence` of the cameras that are left
+4. gives `cameras` (how many were used), `spread_m` (largest distance between two of them) and `status`
+
+A grid point that no camera saw becomes `unknown`.
 
 ### Step 5. Write `fused.csv`
 
-Write `data/processed/<session>/fused.csv`, one row per grid point, exactly as described in **`fusion_penalties.md`**. That doc is the contract between you and penalties, so read it next.
+`data/processed/<session>/fused.csv`, one row per grid point. The columns are described in **`fusion_penalties.md`**, the contract between fusion and penalties. Numbers are rounded to 4 decimals and an unknown value is an empty cell.
 
-How the columns come from `fuse_positions`:
+## Changes to `fuse.py`
 
-| Column in `fused.csv` | From |
+Shahana's `fuse_positions` was moved from `src/id24/fusion/` to `src/penalty_system/fusion/`. The logic is the same, the names now follow the pipeline:
+
+| Before | Now | Why |
+|---|---|---|
+| `time_s` | `time_ms` | ms everywhere in the pipeline |
+| `n_cams` | `cameras` | the column name in `fused.csv` |
+| `confidence` = `n_cams / 4` | `confidence` = average YOLO confidence of the cameras used | `confidence` means the YOLO confidence in every file, and a left out camera does not count |
+| `expected_cameras` | removed | only used for the old confidence |
+| outlier limit 0.05 m | 0.10 m | cameras are often 5 to 10 cm apart on the moving car, 5 cm would leave out good cameras |
+
+`tests/test_fusion.py` has the same 8 tests with the new names. Run them with `uv run --with pytest pytest tests/test_fusion.py`.
+
+## Result on the centre session
+
+| | |
 |---|---|
-| `time_ms` | `time_s` |
-| `x_m`, `y_m` | `x_m`, `y_m` |
-| `confidence` | your script, see below |
-| `cameras` | `n_cams` |
-| `spread_m` | `spread_m` |
-| `status` | `status` |
+| Grid points | 1707, so 68.2 s after the flash |
+| Measured | all 1707. When one camera skips frames another one covers it |
+| Cameras used | 4 in 737 rows, 3 in 716, 2 in 231, 1 in 23 |
+| `spread_m` | median 0.063 m, 90 % under 0.10 m, highest 0.21 m |
+| `confidence` | median 0.91, lowest 0.66 |
 
-**The `confidence` column.** `fuse_positions` does not pass the YOLO confidence through, and its own `confidence` field is `n_cams / 4`, which is not the same thing. Do not write that one. Instead keep the `confidence` of each row from step 3 and write the average of the cameras at that grid point. For demo 1 it is fine that this also counts a camera that the outlier step left out.
+`spread_m` is the largest distance between any two of the cameras used. With 4 cameras that is the worst of 6 pairs, so it is higher than the 3 to 5 cm of a single pair. It is highest at the seams between cameras, where the car is at the edge of a picture.
 
-Round `x_m`, `y_m`, `confidence`, `spread_m` to 4 decimals. Write `None` as an empty cell.
+`plot_fused.py` draws `fused.csv` on top of the track map (`fused_check.png` in the session folder). The 5 laps follow the white line.
 
-Print a short summary at the end, for example `2010 grid points, 1890 measured, median spread 0.041 m`.
+## How to check a new session
 
-### Check that it works
-
-1. Run it on `2026-10-13_s01_track2_centre`.
-2. Most rows should be `measured`. The median `spread_m` should be about 0.03 to 0.06 m.
-3. Plot `x_m`, `y_m` with matplotlib. It should look like the track, 5 laps on top of each other.
-4. `uv run --with pytest pytest tests/test_fusion.py` still passes.
+1. Run `fuse_session.py`. Most rows should be `measured` and the median spread about 0.05 to 0.07 m.
+2. Run `plot_fused.py`. The dots should follow the track.
+3. A lot of `unknown` rows or a path off the track means a problem before fusion: detection, calibration or a wrong `flash_ms`.
