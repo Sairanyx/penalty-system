@@ -1,7 +1,7 @@
 """
 Draws fused.csv on top of the track map, to check fusion by eye.
 
-    uv run python scripts/fusion/plot_fused.py --session 2026-10-13_s01_track2_centre
+    uv run python scripts/fusion/plot_fused_example_working.py --session 2026-10-13_s01_track2_centre
 
 Input:  data/processed/<session>/fused.csv and configs/track.yaml
 Output: data/processed/<session>/fused_check.png

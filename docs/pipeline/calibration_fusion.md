@@ -2,7 +2,7 @@
 
 What fusion gets from calibration, what it needs to do and why.
 
-- **Fusion (Shahana):** read this first, then `fusion_penalties.md` for exactly what you give to penalties.
+- **Fusion:** read this first, then `fusion_penalties.md` for exactly what you give to penalties.
 
 Here's just a short pipeline idea, these are directories from the one drive folder. in data/processed/2026-10-13_s01_track2_centre/world are the cvs, the ones you can work with for now. So those csvs are the output from a processed video from calibration to fusion.
 
@@ -64,58 +64,71 @@ flash_ms:
 - **The times never line up exactly.** cam1 can have a frame at 2000 ms and cam2 at 2013 ms.
 - **The cameras agree well.** After syncing, two cameras put the car 3 to 5 cm apart (median). Part of this is the car moving between the two frames.
 
-## What fusion does
+## What is already there
 
-Two files do the work:
+A working version of the whole fusion step is in the repo. It already made `fused.csv` for the centre session, so penalties can start now. It is there for you to read and follow. You make your own versions with the normal names, either by changing your code step by step to match it, or by writing them again yourself.
 
-```
-scripts/fusion/fuse_session.py        reads the CSVs, syncs them, puts them on a time grid, writes fused.csv
-src/penalty_system/fusion/fuse.py     fuse_positions: combines the cameras at one grid time
-```
+All files are on the branch `feat/fusion-session` (and on `development`).
 
-```
-uv run python scripts/fusion/fuse_session.py --session 2026-10-13_s01_track2_centre
-uv run python scripts/fusion/plot_fused.py --session 2026-10-13_s01_track2_centre
-```
+### 1. `src/penalty_system/fusion/fuse_example_working.py`
 
-### Step 1. Read the flash times
+Your `fuse_positions`, with the names changed to fit the pipeline. The logic is yours and did not change.
 
-`read_flash` opens `data/raw/<session>/session.yaml` and takes `flash_ms`. The folder comes from `config`, so it also works when the data is on an external drive (`DATA_DIR` in `.env`).
+| Part | What it does |
+|---|---|
+| `CameraObservation` | one camera's position at one grid time: `camera`, `time_ms`, `x_m`, `y_m`, `confidence` |
+| `FusedPosition` | one fused row: `time_ms`, `x_m`, `y_m`, `confidence`, `cameras`, `spread_m`, `status` |
+| `fuse_positions(times, observations, outlier_threshold_m=0.10)` | for each time: takes the cameras there, leaves out an outlier, averages them |
+| `_unknown(time_ms)` | the row for a time no camera saw, used twice instead of writing the same dict twice |
+| `_majority_consensus` | your outlier check, not changed |
 
-### Step 2. Read each camera and sync
+**Compare it with your `fuse.py`.** The differences are listed in "Changes to `fuse.py`" below. Make the same changes in your file.
 
-`read_camera` reads `world/camN.csv` and computes `synced = time_ms - flash_ms[cam]` for every row. Now 0 is the flash for every camera. Rows with `synced < 0` are before the start and are dropped. A camera without a file is skipped.
+### 2. `tests/test_fusion_example_working.py`
 
-### Step 3. Put each row on the time grid
+Your 8 tests with the new names. One test changed: the old `n_cams / 4` confidence test is now "a left out camera's confidence does not count".
 
-Exact times never match between cameras. On the centre session only 1 moment out of about 2200 has the same time in all 4 cameras. So every row is moved to its nearest point on a grid of 0, 40, 80, 120 ms ... (`STEP_MS = 40`, about one frame per camera).
+**Compare it with your `tests/test_fusion.py`** and update yours the same way.
 
-```
-grid_ms = round(synced / STEP_MS) * STEP_MS
-1987 -> 49.7 -> 50 -> 2000
-2026 -> 50.65 -> 51 -> 2040
-```
+### 3. `scripts/fusion/fuse_session_example_working.py`
 
-`round` means a row is always within 20 ms of its grid point. If two rows of one camera land on the same point, `snap_to_grid` keeps the closer one.
+New. The script that turns the 4 world CSVs into `fused.csv`. About 100 lines.
 
-### Step 4. Combine the cameras
+| Part | What it does | Step below |
+|---|---|---|
+| `CAMERAS`, `STEP_MS = 40`, `OUTLIER_M = 0.10` | settings at the top | |
+| `read_flash(session)` | reads `flash_ms` from `session.yaml` | 1 |
+| `read_camera(path, flash_ms)` | reads one world CSV, syncs the time on the flash, drops rows before it | 2 |
+| `snap_to_grid(rows)` | puts every row on its nearest 40 ms grid point | 3 |
+| `main()` | reads all cameras, calls `fuse_positions`, writes `fused.csv`, prints a summary | 4 and 5 |
+| `round_or_empty(value)` | 4 decimals, or an empty cell for unknown | 5 |
 
-`fuse_positions` gets every grid point from 0 to the last one, and one observation per camera per grid point. For each grid point it:
+**Write your own `scripts/fusion/fuse_session.py`.** Follow the steps below and look at this file when you are stuck.
 
-1. takes the cameras that have a row there
-2. leaves out a camera that is more than 0.10 m from the others (`OUTLIER_M`), but only when it is clear which one is wrong
-3. averages `x_m`, `y_m` and the YOLO `confidence` of the cameras that are left
-4. gives `cameras` (how many were used), `spread_m` (largest distance between two of them) and `status`
+### 4. `scripts/fusion/plot_fused_example_working.py`
 
-A grid point that no camera saw becomes `unknown`.
+New. Draws `fused.csv` on top of the track map and saves `fused_check.png` in the session folder. About 50 lines, all in `main()`: read the rows, draw the tape and the white line from `track.yaml`, draw the car dots coloured by `spread_m`, save.
 
-### Step 5. Write `fused.csv`
+**Write your own `scripts/fusion/plot_fused.py`.** This one is short, so it is fine to follow the example closely.
 
-`data/processed/<session>/fused.csv`, one row per grid point. The columns are described in **`fusion_penalties.md`**, the contract between fusion and penalties. Numbers are rounded to 4 decimals and an unknown value is an empty cell.
+### Your own files
+
+`src/penalty_system/fusion/fuse.py` and `tests/test_fusion.py` are as you wrote them. They were only moved from `src/id24/` into the project package, so they now import from `penalty_system`.
+
+## Your task
+
+1. Update `src/penalty_system/fusion/fuse.py` with the changes below. Use example 1.
+2. Update `tests/test_fusion.py` to the new names. Use example 2.
+3. Write `scripts/fusion/fuse_session.py`, steps 1 to 5 below. Use example 3.
+4. Write `scripts/fusion/plot_fused.py`. Use example 4.
+5. Check that your `fused.csv` is the same as the example's (see "Check against the example").
+6. When it is the same, delete the four `_example_working` files.
+
+Keep the style of `scripts/fusion/detections_to_world.py`: short functions, `argparse` for `--session`, folders from `config`. If you use Claude Code, give it this doc and the example files and ask it to explain them step by step.
 
 ## Changes to `fuse.py`
 
-Shahana's `fuse_positions` was moved from `src/id24/fusion/` to `src/penalty_system/fusion/`. The logic is the same, the names now follow the pipeline:
+The logic stays the same. The names change so they follow the rest of the pipeline:
 
 | Before | Now | Why |
 |---|---|---|
@@ -125,7 +138,62 @@ Shahana's `fuse_positions` was moved from `src/id24/fusion/` to `src/penalty_sys
 | `expected_cameras` | removed | only used for the old confidence |
 | outlier limit 0.05 m | 0.10 m | cameras are often 5 to 10 cm apart on the moving car, 5 cm would leave out good cameras |
 
-`tests/test_fusion.py` has the same 8 tests with the new names. Run them with `uv run --with pytest pytest tests/test_fusion.py`.
+For the confidence, each observation also gets a `confidence` key, the YOLO confidence of that camera's row.
+
+## What `fuse_session.py` does
+
+```
+uv run python scripts/fusion/fuse_session.py --session 2026-10-13_s01_track2_centre
+uv run python scripts/fusion/plot_fused.py --session 2026-10-13_s01_track2_centre
+```
+
+### Step 1. Read the flash times
+
+Open `data/raw/<session>/session.yaml` and take `flash_ms`. Get the folder from `config.raw_dir(config.load_config())`, so it also works when the data is on an external drive (`DATA_DIR` in `.env`).
+
+### Step 2. Read each camera and sync
+
+Read `world/camN.csv` and compute `synced = time_ms - flash_ms[cam]` for every row. Now 0 is the flash for every camera. Drop rows with `synced < 0`, they are before the start. Skip a camera without a file.
+
+### Step 3. Put each row on the time grid
+
+Exact times never match between cameras. On the centre session only 1 moment out of about 2200 has the same time in all 4 cameras. So move every row to its nearest point on a grid of 0, 40, 80, 120 ms ... (`STEP_MS = 40`, about one frame per camera).
+
+```
+grid_ms = round(synced / STEP_MS) * STEP_MS
+1987 -> 49.7 -> 50 -> 2000
+2026 -> 50.65 -> 51 -> 2040
+```
+
+`round` means a row is always within 20 ms of its grid point. If two rows of one camera land on the same point, keep the closer one. A dict per camera `{grid_ms: row}` makes this easy.
+
+### Step 4. Combine the cameras
+
+Call `fuse_positions` with every grid point from 0 to the last one, `list(range(0, last + STEP_MS, STEP_MS))`, and one observation per camera per grid point. For each grid point it:
+
+1. takes the cameras that have a row there
+2. leaves out a camera that is more than 0.10 m from the others, but only when it is clear which one is wrong
+3. averages `x_m`, `y_m` and `confidence` of the cameras that are left
+4. gives `cameras` (how many were used), `spread_m` (largest distance between two of them) and `status`
+
+A grid point that no camera saw becomes `unknown`.
+
+### Step 5. Write `fused.csv`
+
+`data/processed/<session>/fused.csv`, one row per grid point. The columns are described in **`fusion_penalties.md`**, the contract between fusion and penalties. Round numbers to 4 decimals and write an unknown value as an empty cell.
+
+Print a short summary at the end, for example `1707 grid points, 1707 measured, median spread 0.063 m`.
+
+Then run `plot_fused.py` to make `fused_check.png`, and put both files on OneDrive in the same folder, `data/processed/<session>/`. Penalties downloads them from there.
+
+## Check against the example
+
+Both write to the same `fused.csv`, so keep a copy of the example's result first:
+
+1. Run `fuse_session_example_working.py` and copy `fused.csv` to `fused_example.csv`.
+2. Run your `fuse_session.py`.
+3. Compare: `git diff --no-index --stat fused_example.csv fused.csv`. No output means they are the same.
+4. Run both test files: `uv run --with pytest pytest tests/`.
 
 ## Result on the centre session
 
@@ -138,8 +206,6 @@ Shahana's `fuse_positions` was moved from `src/id24/fusion/` to `src/penalty_sys
 | `confidence` | median 0.91, lowest 0.66 |
 
 `spread_m` is the largest distance between any two of the cameras used. With 4 cameras that is the worst of 6 pairs, so it is higher than the 3 to 5 cm of a single pair. It is highest at the seams between cameras, where the car is at the edge of a picture.
-
-`plot_fused.py` draws `fused.csv` on top of the track map (`fused_check.png` in the session folder). The 5 laps follow the white line.
 
 ## How to check a new session
 

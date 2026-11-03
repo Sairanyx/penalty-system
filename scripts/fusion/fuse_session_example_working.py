@@ -1,7 +1,7 @@
 """
 The 4 cameras' car positions in metres -> one car position every 40 ms.
 
-    uv run python scripts/fusion/fuse_session.py --session 2026-10-13_s01_track2_centre
+    uv run python scripts/fusion/fuse_session_example_working.py --session 2026-10-13_s01_track2_centre
 
 Input:  data/processed/<session>/world/cam1.csv ... cam4.csv   (from detections_to_world.py)
         data/raw/<session>/session.yaml                        (flash_ms per camera)
@@ -18,7 +18,7 @@ from statistics import median
 import yaml
 
 from penalty_system import config
-from penalty_system.fusion.fuse import fuse_positions
+from penalty_system.fusion.fuse_example_working import fuse_positions
 
 CAMERAS = ["cam1", "cam2", "cam3", "cam4"]
 STEP_MS = 40        # one fused position every 40 ms, about one frame per camera
