@@ -12,8 +12,9 @@ fused.csv + configs/track.yaml + configs/penalties.yaml  ->  penalties  ->  pena
 
 | What | Where |
 |---|---|
-| The car track | `data/processed/2026-10-13_s01_track2_centre/fused.csv` on OneDrive, see `fusion_penalties.md` |
-| The car track drawn on the map | `data/processed/2026-10-13_s01_track2_centre/fused_check.png` on OneDrive |
+| The car track, driven on the white line | `data/processed/2026-10-13_s01_track2_centre/fused.csv` on OneDrive, see `fusion_penalties.md` |
+| The car track, touching and crossing the tape | `data/processed/2026-10-13_s03_track2_touch/fused.csv` on OneDrive |
+| Both tracks drawn on the map | `fused_check.png` in each of the two session folders on OneDrive |
 | The track map | `configs/track.yaml` in the repo |
 | Picture of the track map | `docs/calibration/images/track_map_check.png` in the repo |
 | The penalty values and the car size | `configs/penalties.yaml` in the repo |
@@ -190,9 +191,11 @@ The track map with the car path. Each dot is coloured by its penalty: green near
 
 1. Open `fused_check.png` and `track_map_check.png`, so you know what the input and the track look like.
 2. Do steps 1 to 3 on a short made-up path first, in the same columns as `fused.csv`. For example a car that drives straight, drifts to the tape, touches it and comes back. You know what every row should give, so you can check your numbers.
-3. Then run it on the centre session.
+3. Then run it on the centre session. It should give almost only `drift`.
+4. Then run it on the touch session. It should give every level, from `near_on_tape` up to `off_track`.
 
 ## How to check it
 
 - The centre session was driven on the white line, so most rows should be a low `drift` and `track_events.png` should be mostly green.
+- The touch session goes onto both tapes and sometimes past them. Look at its `fused_check.png`: wherever the dots are on or past the orange lines, your `level` should be 50 or more, and `track_events.png` should be red there. On the right side the car goes past the outer tape, and in the middle it goes fully into the infield, so you should also see `off_track` there.
 - If the path is red where the car clearly stayed in the middle, something is wrong in the distances or the signs.

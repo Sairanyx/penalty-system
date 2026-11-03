@@ -1,14 +1,15 @@
 """
-The 4 cameras' car positions in metres -> one car position every 40 ms.
+The 4 cameras' car positions in metres -> one car position every 40 ms, with the lap number.
 
     uv run python scripts/fusion/fuse_session_example_working.py --session 2026-10-13_s01_track2_centre
 
 Input:  data/processed/<session>/world/cam1.csv ... cam4.csv   (from detections_to_world.py)
         data/raw/<session>/session.yaml                        (flash_ms per camera)
+        configs/laps.yaml                                      (the start line)
 Output: data/processed/<session>/fused.csv
-        columns: time_ms, x_m, y_m, confidence, cameras, spread_m, status
+        columns: time_ms, x_m, y_m, confidence, cameras, spread_m, status, lap
         time_ms is from the flash, so 0 is the flash for every camera.
-        This is what penalties (Hetvi) reads, see docs/pipeline/fusion_penalties.md
+        This is what penalties reads, see docs/pipeline/fusion_penalties.md
 """
 
 import argparse
@@ -55,6 +56,43 @@ def snap_to_grid(rows):
     return grid
 
 
+def side(p, q, r):
+    """Which side of the line p -> q the point r is on: positive left, negative right, 0 on it."""
+    return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+
+
+def crossed(line, a, b):
+    """+1 or -1 if the car went over the line between point a and point b, else 0."""
+    p, q = line
+    if (side(p, q, a) < 0) == (side(p, q, b) < 0):
+        return 0                      # a and b on the same side: no crossing
+    if (side(a, b, p) < 0) == (side(a, b, q) < 0):
+        return 0                      # crossed where the line would be if it were longer, not between its ends
+    return 1 if side(p, q, b) > 0 else -1
+
+
+def add_laps(fused, line):
+    """Adds row["lap"] to every fused row. Forward over the start line +1, backwards -1."""
+    lap = 0
+    direction = 0                     # +1 or -1, set by the first crossing
+    previous = None                   # the last measured position
+
+    for row in fused:
+        if row["status"] == "measured":
+            point = (row["x_m"], row["y_m"])
+            if previous is not None:
+                way = crossed(line, previous, point)
+                if way != 0:              # only when the car went over the line
+                    if direction == 0:
+                        direction = way   # the first crossing tells us which way the car drives
+                    if way == direction:
+                        lap += 1          # forward over the line
+                    else:
+                        lap -= 1          # backwards over the line, it is back in the lap before
+            previous = point
+        row["lap"] = lap              # unknown rows keep the lap of the row before
+
+
 def round_or_empty(value):
     """None (unknown) becomes an empty cell, numbers get 4 decimals."""
     return "" if value is None else round(value, 4)
@@ -90,17 +128,20 @@ def main():
 
     fused = fuse_positions(times, observations, outlier_threshold_m=OUTLIER_M)
 
+    add_laps(fused, config.load_config("laps")["start_line"])
+
     with open(folder / "fused.csv", "w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["time_ms", "x_m", "y_m", "confidence", "cameras", "spread_m", "status"])
+        writer.writerow(["time_ms", "x_m", "y_m", "confidence", "cameras", "spread_m", "status", "lap"])
         for row in fused:
             writer.writerow([row["time_ms"], round_or_empty(row["x_m"]), round_or_empty(row["y_m"]),
                              round_or_empty(row["confidence"]), row["cameras"], round_or_empty(row["spread_m"]),
-                             row["status"]])
+                             row["status"], row["lap"]])
 
     measured = [row for row in fused if row["status"] == "measured"]
     spreads = [row["spread_m"] for row in measured if row["spread_m"] is not None]
     print(f"{len(fused)} grid points, {len(measured)} measured, median spread {median(spreads):.3f} m")
+    print(f"laps: {fused[-1]['lap']}")
     print(f"Saved to {folder / 'fused.csv'}")
 
 

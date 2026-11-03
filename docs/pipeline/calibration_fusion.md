@@ -92,7 +92,7 @@ Your 8 tests with the new names. One test changed: the old `n_cams / 4` confiden
 
 ### 3. `scripts/fusion/fuse_session_example_working.py`
 
-New. The script that turns the 4 world CSVs into `fused.csv`. About 100 lines.
+New. The script that turns the 4 world CSVs into `fused.csv`, with a lap number on every row. About 150 lines. The start line is in `configs/laps.yaml`.
 
 | Part | What it does | Step below |
 |---|---|---|
@@ -101,6 +101,8 @@ New. The script that turns the 4 world CSVs into `fused.csv`. About 100 lines.
 | `read_camera(path, flash_ms)` | reads one world CSV, syncs the time on the flash, drops rows before it | 2 |
 | `snap_to_grid(rows)` | puts every row on its nearest 40 ms grid point | 3 |
 | `main()` | reads all cameras, calls `fuse_positions`, writes `fused.csv`, prints a summary | 4 and 5 |
+| `side`, `crossed(line, a, b)` | checks if the car went over the start line between two positions, and which way | 6 |
+| `add_laps(fused, line)` | gives every row its lap number | 6 |
 | `round_or_empty(value)` | 4 decimals, or an empty cell for unknown | 5 |
 
 **Write your own `scripts/fusion/fuse_session.py`.** Follow the steps below and look at this file when you are stuck.
@@ -119,7 +121,7 @@ New. Draws `fused.csv` on top of the track map and saves `fused_check.png` in th
 
 1. Update `src/penalty_system/fusion/fuse.py` with the changes below. Use example 1.
 2. Update `tests/test_fusion.py` to the new names. Use example 2.
-3. Write `scripts/fusion/fuse_session.py`, steps 1 to 5 below. Use example 3.
+3. Write `scripts/fusion/fuse_session.py`, steps 1 to 6 below. Use example 3.
 4. Write `scripts/fusion/plot_fused.py`. Use example 4.
 5. Check that your `fused.csv` is the same as the example's (see "Check against the example").
 6. When it is the same, delete the four `_example_working` files.
@@ -185,6 +187,23 @@ A grid point that no camera saw becomes `unknown`.
 Print a short summary at the end, for example `1707 grid points, 1707 measured, median spread 0.063 m`.
 
 Then run `plot_fused.py` to make `fused_check.png`, and put both files on OneDrive in the same folder, `data/processed/<session>/`. Penalties downloads them from there.
+
+### Step 6. Add the lap number
+
+`fused.csv` gets one more column, `lap`. The start line is in `configs/laps.yaml`, set by hand across the right straight, just ahead of where the car starts:
+
+```yaml
+start_line: [[0.2, 0.75], [2.4, 0.75]]
+```
+
+Go through the rows in order and look at each step from the last measured position to the next:
+
+1. `crossed` checks if that step went over the start line, between its two ends, and in which direction. It uses `side`, which says on which side of a line a point is.
+2. The first crossing sets the driving direction, so it works both ways round the track.
+3. Forwards over the line: `lap += 1`. Backwards over the line: `lap -= 1`. So a car going back and forth over the line, or a position that jitters on it, does not add laps.
+4. Before the first crossing `lap` is 0, the way to the start. `unknown` rows keep the lap of the row before.
+
+The line reaches past both tapes, so a car that is off the track at that moment is still counted. Both sessions give 5 full laps, then a short last part after the finish.
 
 ## Check against the example
 
