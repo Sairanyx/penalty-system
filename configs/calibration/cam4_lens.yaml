@@ -1,0 +1,26 @@
+camera: cam4
+date: '2026-10-22'
+image_size:
+- 2880
+- 1616
+frames_used: 60
+reprojection_error_px: 1.0978
+camera_matrix:
+- - 1658.0301129269774
+  - 0.0
+  - 1406.3880581655726
+- - 0.0
+  - 1667.9701706119592
+  - 771.3096856059211
+- - 0.0
+  - 0.0
+  - 1.0
+distortion:
+- -0.3269083102317129
+- 0.09517156851851923
+- 0.001066003106372531
+- -0.0013425197270280605
+- -0.012111067451931558
+videos:
+- /run/media/sairanyx/E476-F3F3/data/raw/2026-10-19_s07_calib_cam4/cam4.mp4
+- /run/media/sairanyx/E476-F3F3/data/raw/2026-10-19_s08_calib_cam4_extra/cam4.mp4

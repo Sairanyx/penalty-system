@@ -1,122 +1,42 @@
-# This is just a generated template to get an idea.
-#
-#
-# Camera configuration and calibration results.
-#
-# Hardware details are unknown until the cameras are installed. Fill in as
-# we learn them.
-#
-# Two calibrations per camera, produced by scripts in src/penalty_system/calibration:
-#
-#   intrinsics  - lens distortion, from a ChArUco board. Done once per
-#                 camera, valid until the lens or zoom changes.
-#   homography  - 3x3 matrix mapping undistorted image pixels to floor
-#                 coordinates in metres. Must be redone if the camera moves
-#                 even slightly.
+# Cameras and their settings.
+# Calibration results are written by the scripts to 
+# configs/calibration/<id>_intrinsics.yaml
+# Passwords are not stored here: set the CAMERA_PASSWORD in .env, not in .env.example.
+# .env is gitignored so pass doesn't go to git.
 
-version: 1
+model: Reolink P320 (RLC-510A)  # all cam1-cam4 are the same model
+resolution: [2560, 1920]       # width, height
+fps: 25
+rtsp_template: "rtsp://admin:{password}@{ip}:554/h264Preview_01_main"
 
-# Shared floor coordinate system. Every camera's homography maps into this,
-# and the track geometry in track.yaml uses the same frame.
 world:
   units: metres
-  origin_description: "TODO: define a physical reference point in the room"
-  # Looking down from above, +x and +y directions relative to the origin.
-  x_axis_description: "TODO"
-  y_axis_description: "TODO"
-
-defaults:
-  resolution: [null, null]    # [width, height] in pixels
-  fps: null
-  # Fix exposure and white balance if the cameras allow it. Automatic
-  # adjustment mid-session changes the image in ways that hurt both
-  # detection and calibration.
-  manual_exposure: true
-  manual_white_balance: true
+  origin: "I think we need to tape across the floor" # TODO
 
 cameras:
   - id: cam1
-    enabled: true
-    # Connection: rtsp url, or a device path such as /dev/video0
-    source: null
-    mount_description: "TODO: which beam, roughly where"
-    # Angle from vertical. 0 is straight down. Smaller is better - oblique
-    # angles amplify the height projection error.
-    mount_angle_degrees: null
-    intrinsics:
-      calibrated: false
-      camera_matrix: null
-      distortion_coefficients: null
-      reprojection_error: null
-    homography:
-      calibrated: false
-      matrix: null
-      # Points used to compute it, for reproducibility.
-      image_points: null
-      world_points: null
-      mean_error_metres: null
-
+    position: far left
+    ip: null                    # TODO we add this when on the network I think
   - id: cam2
-    enabled: true
-    source: null
-    mount_description: "TODO"
-    mount_angle_degrees: null
-    intrinsics:
-      calibrated: false
-      camera_matrix: null
-      distortion_coefficients: null
-      reprojection_error: null
-    homography:
-      calibrated: false
-      matrix: null
-      image_points: null
-      world_points: null
-      mean_error_metres: null
-
+    position: far right
+    ip: null
   - id: cam3
-    enabled: true
-    source: null
-    mount_description: "TODO"
-    mount_angle_degrees: null
-    intrinsics:
-      calibrated: false
-      camera_matrix: null
-      distortion_coefficients: null
-      reprojection_error: null
-    homography:
-      calibrated: false
-      matrix: null
-      image_points: null
-      world_points: null
-      mean_error_metres: null
-
+    position: close left
+    ip: null
   - id: cam4
-    enabled: true
-    source: null
-    mount_description: "TODO"
-    mount_angle_degrees: null
-    intrinsics:
-      calibrated: false
-      camera_matrix: null
-      distortion_coefficients: null
-      reprojection_error: null
-    homography:
-      calibrated: false
-      matrix: null
-      image_points: null
-      world_points: null
-      mean_error_metres: null
+    position: close right
+    ip: null
+  - id: webcam                     # for my tests at home with your laptop's cam
+    position: laptop
+    source: 0                      # 0 = first webcam (cv2.VideoCapture(0))
 
-# Clock synchronisation between cameras.
-#
-# Required precision is modest: a car at 2 m/s moves 2 cm in 10 ms, so
-# roughly 25 ms of alignment gives about 5 cm of positional agreement.
-# NTP over the lab LAN typically achieves 3-5 ms, which is comfortably
-# sufficient.
+settings:
+  day_night: day                   # TODO we need to set these on the cams
+  manual_exposure: true            # if available - short shutter against motion blur
+  overlays: false                  # so we don't get a timestamp or logo on the frames
+
 sync:
-  method: ntp
-  target_accuracy_ms: 25
-  # Record something all four cameras can see at the start of every
-  # session - a flash, a clap, or the car crossing a marked line - so
-  # alignment can be verified afterwards rather than assumed.
-  physical_sync_marker: true
+  method: pc_clock                 # we ll use one machine to record all RTSP streams
+  physical_sync_marker: true       # lights off and on at the start of every session
+  target_accuracy_ms: 40           # It means that at any moment the cameras are at 
+                                   # most one frame (40 ms) apart

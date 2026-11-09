@@ -1,62 +1,38 @@
-# This is just a generated template to get an idea.
-#
-#
-# Penalty rules.
-#
-# Values are placeholders taken from the initial discussion and are not
-# yet confirmed. Because processing is offline, changing anything here and
-# re-scoring every recording takes minutes - so tune freely.
-#
-# All distances are in metres.
+# Penalty rules. One penalty per row of fused.csv, so one every 40 ms.
+# The penalty is meant as the reward signal for training the autonomous car
+# from recorded runs, so every row counts and a higher penalty is worse.
+# First team proposal 2026-11-02, tune freely. All distances are in metres.
 
-version: 1
+version: 2
 
-rules:
-  # Penalty that grows with distance from the centre line.
-  centre_line_deviation:
-    enabled: true
-    type: continuous
-    # Penalty applied per metre of deviation.
-    penalty_per_metre: -10
-    # No penalty within this distance of the centre line.
-    deadband_metres: 0.0
+# Car centre between the white line and the moment a wheel reaches the tape.
+# f = how much of the free room is used: 0 on the white line, 1 when a wheel touches the tape.
+# penalty = drift_max * f ** drift_power
+drift:
+  drift_max: 40
+  drift_power: 2              # 2 = small near the middle, grows fast near the tape
 
-  # The car's edge touches a track boundary.
-  boundary_touch:
-    enabled: true
-    type: discrete
-    penalty: -50
+# Fixed penalty per row once a wheel reaches the orange tape.
+# near wheel = the wheel closest to the tape, far wheel = the other one.
+levels:
+  near_on_tape: 50            # near wheel on the tape
+  near_past_tape: 65          # near wheel past the far edge of the tape
+  far_on_tape: 75             # far wheel on the tape too
+  off_track: 100              # far wheel past the far edge, the whole car is off
 
-  # The car crosses fully outside a boundary.
-  boundary_cross:
-    enabled: true
-    type: discrete
-    penalty: -100
-
-# How discrete events are counted.
+# events.csv groups rows of 50 or more into events, for people to read.
+# It does not change the per row penalty.
 events:
-  # Charge once per event rather than once per frame. At 30 fps a two
-  # second excursion is 60 frames, which would otherwise be scored 60 times.
-  mode: per_event
+  exit_margin_metres: 0.02    # an event ends once the car is this far back from the tape
+  min_clear_seconds: 0.5      # and stays there this long
 
-  # Hysteresis: prevents a car sitting on the boundary from registering
-  # many separate events. An event ends only once the car is back inside
-  # by this margin for at least this long.
-  exit_margin_metres: 0.02
-  min_clear_seconds: 0.5
-
-# How a lap score is produced from individual penalties.
-scoring:
-  # sum | worst | mean
-  method: sum
-
-# Car dimensions. Boundary contact is the car's edge, not its centre.
-# TODO: remeasure properly. Wheel spacing is adjustable, so recheck if
-# anyone changes the setup.
+# Car dimensions, measured 2026-10-26. Boundary contact is the car's edge, not its centre.
+# Wheel spacing is adjustable, so remeasure if anyone changes the setup.
 car:
-  length_metres: 0.38         # incl. rear wing?
-  body_width_metres: 0.14
-  track_width_metres: 0.185   # outer wheel to outer wheel
+  length_metres: 0.375        # front to back
+  body_width_metres: 0.14     # not remeasured yet
+  track_width_metres: 0.18    # outer wheel to outer wheel
+  height_metres: 0.07         # floor to roof
 
   # Wheels are wider than the body and are what touch the floor.
-  contact_width: track_width_metres
+  contact_width_metres: 0.18  # same as track_width_metres: the wheels touch the tape
