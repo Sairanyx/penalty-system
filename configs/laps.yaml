@@ -3,5 +3,4 @@
 # Wide enough to also catch a car that is off the track.
 # A lap counts +1 when the car crosses it forwards and -1 when it crosses it backwards,
 # so going back and forth over the line does not add laps.
-
 start_line: [[0.2, 0.75], [2.4, 0.75]]
