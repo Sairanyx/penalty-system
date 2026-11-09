@@ -1,101 +1,55 @@
 # Fusion input/output contract
 
-This document defines the expected data contract for the fusion stage.
+Fusion reads per-camera world positions in metres, synchronizes camera clocks
+to the session flash, snaps observations to a shared 40 ms grid, and writes one
+row per grid point for the penalty stage.
 
-## Purpose
+## Input files
 
-The fusion stage takes per-camera detections and combines them into one world-space estimate of the car position for each timestamp.
+- `data/raw/<session>/session.yaml` contains `flash_ms`, a mapping from camera
+  name to the flash timestamp in that camera's clock.
+- `data/processed/<session>/world/camN.csv` contains `time_ms`, `x_m`, `y_m`,
+  and `confidence` columns. `time_ms` is in the individual camera's clock.
 
-The fusion stage sits between detection and penalty in the processing pipeline:
+For each row, fusion calculates `synced_ms = time_ms - flash_ms[camera]`, drops
+pre-flash rows, and snaps the rest to the nearest 40 ms grid point. If multiple
+rows from one camera land on a point, it keeps the closest row.
 
-`capture -> calibration -> detection -> fusion -> penalty`
+## Fusion function
 
-## Input: per-camera detections
-
-`fuse_positions(times, observations, *, outlier_threshold_m=0.05,
-expected_cameras=4)` expects:
-
-- `times`: a list of timestamps in seconds; matching is exact for now
-- `observations`: a list of camera observations
-- `outlier_threshold_m`: maximum pairwise distance within a consensus group,
-  in metres (default 0.05 m)
-- `expected_cameras`: number of cameras used to normalize confidence (default 4)
-
-Each observation must follow this structure:
+`fuse_positions(times, observations, outlier_threshold_m=0.10)` expects
+observations already synced and aligned to a shared grid. Each observation is:
 
 ```python
 {
     "camera": "cam1",
-    "time_s": 0.0,
+    "time_ms": 0,
     "x_m": 1.25,
     "y_m": 2.50,
+    "confidence": 0.92,
 }
 ```
 
-Where:
-- `camera`: camera identifier, such as `cam1`, `cam2`, `cam3`, `cam4`
-- `time_s`: timestamp in seconds
-- `x_m`: x position in metres in the world coordinate system
-- `y_m`: y position in metres in the world coordinate system
+The function returns one row per requested timestamp. It averages the
+positions and YOLO confidence for accepted cameras. A unique majority cluster
+within 0.10 m can reject outliers; ambiguous readings are all retained.
 
-## Output: fused trajectory
+## Output file
 
-The function returns a list of fused positions, one for each timestamp in `times`.
+`scripts/fusion/fuse_session.py --session <session>` writes
+`data/processed/<session>/fused.csv` with these columns:
 
-Each fused result has this structure:
-
-```python
-{
-    "time_s": 0.0,
-    "x_m": 1.25,
-    "y_m": 2.50,
-    "n_cams": 3,
-    "spread_m": 0.35,
-    "confidence": 0.75,
-    "status": "measured",
-}
+```text
+time_ms,x_m,y_m,confidence,cameras,spread_m,status,lap
 ```
 
-Field meanings:
-- `time_s`: timestamp in seconds
-- `x_m`: fused x position in metres, or `None` if no valid reading exists
-- `y_m`: fused y position in metres, or `None` if no valid reading exists
-- `n_cams`: number of valid camera observations used in the fuse
-- `spread_m`: maximum pairwise distance between valid observations, or `None` if not enough data
-- `confidence`: a value in the range `[0.0, 1.0]`, based on the number of
-  accepted observations divided by `expected_cameras`; `None` means no valid reading
-- `status`: either `"measured"` or `"unknown"`
+- `time_ms` is milliseconds since the flash.
+- `x_m`, `y_m` are the fused world position in metres.
+- `confidence` is the mean YOLO confidence of the cameras used.
+- `cameras` is the number of accepted cameras.
+- `spread_m` is the largest pairwise distance among accepted positions.
+- `status` is `measured` or `unknown`; unknown values are empty cells.
+- `lap` is the signed crossing count at `configs/laps.yaml`'s start line.
 
-## Rules
-
-- Fusion is performed per timestamp.
-- If no camera sees the car at a timestamp, the result should be `status="unknown"` and all position fields should be `None`.
-- A camera may be rejected only when one unique majority group is within
-  `outlier_threshold_m` pairwise distance. If the readings are ambiguous, all
-  are retained and their spread exposes the disagreement.
-- A camera may contribute at most one observation per timestamp. Duplicate
-  camera observations raise `ValueError`.
-- With only two cameras, neither reading is rejected because there is no
-  majority to identify which one is wrong.
-- Confidence should reflect how much of the system contributed to the final estimate.
-
-## Example
-
-```python
-observations = [
-    {"camera": "cam1", "time_s": 0.0, "x_m": 0.0, "y_m": 0.0},
-    {"camera": "cam2", "time_s": 0.0, "x_m": 0.2, "y_m": 0.0},
-    {"camera": "cam3", "time_s": 0.0, "x_m": 0.1, "y_m": 0.0},
-]
-
-trajectory = fuse_positions([0.0], observations)
-# trajectory[0] == {
-#     "time_s": 0.0,
-#     "x_m": 0.1,
-#     "y_m": 0.0,
-#     "n_cams": 3,
-#     "spread_m": 0.2,
-#     "confidence": 0.75,
-#     "status": "measured",
-# }
-```
+The script also writes four-decimal numeric values and includes unknown grid
+points so downstream processing sees a continuous timeline.

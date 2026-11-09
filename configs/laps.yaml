@@ -1,0 +1,2 @@
+# Start line in metres, wide enough to include cars crossing outside the tape.
+start_line: [[0.2, 0.75], [2.4, 0.75]]
