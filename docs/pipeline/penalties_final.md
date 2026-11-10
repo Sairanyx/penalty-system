@@ -185,7 +185,7 @@ time_on_tape_s: 2.4
 
 
 This is you can skip for now I think might be hard we can help you with this.
-The track map with the car path. Each dot is coloured by its penalty: green near 0, orange up to 40, red from 50. Every event start gets a marker. `scripts/fusion/plot_fused_example_working.py` shows how to draw the track lines and the dots.
+The track map with the car path. Each dot is coloured by its penalty: green near 0, orange up to 40, red from 50. Every event start gets a marker. `scripts/fusion/plot_fused.py` shows how to draw the track lines and the dots.
 
 ## How to start
 

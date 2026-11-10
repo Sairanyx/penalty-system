@@ -29,14 +29,12 @@ data/processed/2026-10-13_s03_track2_touch/fused_check.png
 
 Put the `data/` folder in the repo, or put the path of the folder that holds `data/` in your `.env` as `DATA_DIR`. The scripts find it through `config`.
 
-Right now these files are made by the working example:
+These files are made by the fusion scripts:
 
 ```
-uv run python scripts/fusion/fuse_session_example_working.py --session 2026-10-13_s01_track2_centre
-uv run python scripts/fusion/plot_fused_example_working.py --session 2026-10-13_s01_track2_centre
+uv run python scripts/fusion/fuse_session.py --session 2026-10-13_s01_track2_centre
+uv run python scripts/fusion/plot_fused.py --session 2026-10-13_s01_track2_centre
 ```
-
-When `fuse_session.py` and `plot_fused.py` are finished they make the same files, with the same columns.
 
 ## fused.csv
 
