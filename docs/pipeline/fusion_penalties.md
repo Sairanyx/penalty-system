@@ -1,59 +1,91 @@
 # Fusion to penalties
 
-What penalties gets from fusion, what it needs to do and why.
+The contract between fusion and penalties: the file `fused.csv`, what is in it and where to find it.
+
+- **Fusion:** this is exactly what your `fuse_session.py` must write. Read `calibration_fusion.md` first for how to make it.
+- **Penalties:** this is your input. Then read `penalties_final.md` for what you do with it.
 
 ```
-fused.csv + configs/track.yaml + configs/penalties.yaml  ->  penalties  ->  events.csv + score.txt + track_events.png
+world/camN.csv + session.yaml  ->  fusion  ->  fused.csv + fused_check.png  ->  penalties
 ```
 
-## What you get
+## Where to find the files
 
-The data is on the shared drive, same folder names as here.
+Two sessions are ready. They are on OneDrive, from the link I emailed last week, with the same folders as in the repo:
 
-**1. The car track from fusion:** `data/processed/<session>/fused.csv`
-
-```
-time_ms,x_m,y_m,cameras
-0,1.148,0.821,3
-40,1.151,0.823,3
-```
-
-| Column | What |
+| Session | What was driven |
 |---|---|
-| `time_ms` | time since the flash, the same for all cameras |
-| `x_m`, `y_m` | centre of the car on the floor in metres |
-| `cameras` | how many cameras saw it, 1 is less trustworthy |
+| `2026-10-13_s01_track2_centre` | 5 laps on the white line |
+| `2026-10-13_s03_track2_touch` | 5 laps touching the tape, sometimes past it and into the infield |
 
-**2. The track map:** `configs/track.yaml`, in the same metres as `fused.csv`. Each line is a list of `[x, y]` points that goes all the way round.
+Each session folder has the same two files:
 
-| Key | What |
-|---|---|
-| `centre_line` | the white line |
-| `outer_boundary.track_edge` | inner side of the outer orange tape, the side the car drives on |
-| `inner_boundary.track_edge` | outer side of the inner orange tape, the side the car drives on |
+```
+data/processed/2026-10-13_s01_track2_centre/fused.csv          the car track
+data/processed/2026-10-13_s01_track2_centre/fused_check.png    fused.csv drawn on the track map
+data/processed/2026-10-13_s03_track2_touch/fused.csv
+data/processed/2026-10-13_s03_track2_touch/fused_check.png
+```
 
-`outside_edge` and `infield_edge` are the other side of the tape. We don't need them for demo 1.
+Put the `data/` folder in the repo, or put the path of the folder that holds `data/` in your `.env` as `DATA_DIR`. The scripts find it through `config`.
 
-The picture `docs/calibration/images/track_map_check.png` shows all lines on the track.
+These files are made by the fusion scripts:
 
-**3. The rules:** `configs/penalties.yaml`, penalty values and the car size. The values are placeholders, change them freely.
+```
+uv run python scripts/fusion/fuse_session.py --session 2026-10-13_s01_track2_centre
+uv run python scripts/fusion/plot_fused.py --session 2026-10-13_s01_track2_centre
+```
 
-## What penalties does
+## fused.csv
 
-For every row of `fused.csv`:
+One row every 40 ms, from the flash (0) to the end of the recording. These are the first rows of the centre session, where the car is still standing:
 
-1. **Distance to the centre line.** The shortest distance from the car point to the `centre_line`. This is for the graded penalty.
-2. **Touch or cross.** We only know the car centre, not which way it points. So treat the car as `contact_width_metres / 2` = 0.09 m on each side.
-   - Car edge reaches a `track_edge`: **touch**, distance to the edge is less than 0.09 m.
-   - Car centre is past the `track_edge` by more than 0.09 m: **cross**, the whole car is out.
-3. **One event, not many.** A car touching for 1 second is about 25 rows. Rows touching one after another are one event.
+```
+time_ms,x_m,y_m,confidence,cameras,spread_m,status,lap
+0,1.1456,0.8217,0.9153,4,0.0547,measured,0
+40,1.1456,0.8217,0.9155,4,0.0547,measured,0
+80,1.1456,0.8217,0.9155,4,0.0547,measured,0
+```
 
-## Why like this
+A moment no camera saw looks like this:
 
-- Same metres everywhere, so no conversion is needed. A point and a line can be compared directly.
-- Times are from the flash, so an event time like 12400 ms can be found again in every video.
-- Counting per event and not per row is fair, because a row is not a fixed time step.
+```
+120,,,,0,,unknown,0
+```
 
-## Tip
+| Column | What | Why penalties needs it |
+|---|---|---|
+| `time_ms` | time since the flash in ms, the same for all cameras | to say when a penalty happened |
+| `x_m`, `y_m` | centre of the car on the floor in metres, empty when unknown | compared with `configs/track.yaml`, same metres |
+| `confidence` | average YOLO confidence of the cameras used, 0 to 1 | a low value can mean a wrong detection |
+| `cameras` | how many cameras were used | 1 camera is less trustworthy |
+| `spread_m` | largest distance between two of the cameras used, empty with 1 camera | shows how much the cameras agreed |
+| `status` | `measured` or `unknown` | tells penalties which rows to use |
+| `lap` | 0 before the car first crosses the start line, then 1, 2, 3 ... | to show and score each lap on its own |
 
-Tip: First draw the track lines from `track.yaml` and the car positions from `fused.csv` in one plot (matplotlib). The car dots should follow the track. If they do not, the problem is in an earlier step, so tell us before you start on penalties.
+The names follow the rest of the pipeline: `time_ms` is always ms, `_m` means metres, `confidence` is always how sure YOLO was.
+
+## Rules
+
+**For fusion, when you write it:**
+
+- One row for every grid point, also the `unknown` ones, so the timeline has no holes.
+- Numbers rounded to 4 decimals, an unknown value is an empty cell.
+- Save it as `data/processed/<session>/fused.csv` and put it on OneDrive in the same folder, together with `fused_check.png`.
+
+**For penalties, when you read it:**
+
+- Skip every `unknown` row. No camera saw the car then. Do not count it as a touch and do not reuse the last position.
+- Read the columns by name with `csv.DictReader`, not by position.
+
+## What the sessions look like
+
+| | centre | touch |
+|---|---|---|
+| Rows | 1707, so 68.2 s after the flash | 1728, so 69.1 s after the flash |
+| `measured` | all 1707, no `unknown` rows | all 1728, no `unknown` rows |
+| `cameras` | 4 in 737 rows, 3 in 716, 2 in 231, 1 in 23 | 4 in 934 rows, 3 in 625, 2 in 160, 1 in 9 |
+| `spread_m` | median 0.063 m, 90 % under 0.10 m, highest 0.21 m | median 0.061 m, 90 % under 0.10 m, highest 0.25 m |
+| `confidence` | median 0.91, lowest 0.66 | median 0.91, lowest 0.62 |
+
+Open each `fused_check.png` to see it. In the centre session the 5 laps follow the white line. In the touch session the car goes onto both tapes, past the outer tape on the right and fully into the infield in the middle. The colour is `spread_m`. It is highest at the seams between cameras, where the car is at the edge of a picture.

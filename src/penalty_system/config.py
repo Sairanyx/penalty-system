@@ -1,4 +1,5 @@
-"""Loads the YAML files in configs/ and the settings in .env from wherever a script is run."""
+
+"""Load project YAML settings and resolve data paths for scripts."""
 
 import os
 from functools import lru_cache
@@ -7,52 +8,52 @@ from pathlib import Path
 import yaml
 from dotenv import load_dotenv
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]   # this file and up 2 folders = repo root
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONFIGS = PROJECT_ROOT / "configs"
 load_dotenv(PROJECT_ROOT / ".env")
 
 
-@lru_cache(maxsize=None) # remembers each file after the first read until the program ends
-def load_config(name="capture"):
-    """This function reads configs/<name>.yaml and gives back a dict, e.g. load_config("markers")."""
-    path = CONFIGS / (name + ".yaml")
-    if not path.exists():
-        raise FileNotFoundError(f"No file {name}.yaml in {CONFIGS}. Maybe check the spelling.")
-    with open(path, encoding="utf-8") as f: # this opens the file and closes it again by itself once done
-        data = yaml.safe_load(f)
-    return data
+@lru_cache(maxsize=None)
+def load_config(name: str = "capture") -> dict:
+    """Load a YAML file from configs/, defaulting to capture.yaml."""
+    path = CONFIGS / f"{name}.yaml"
+    with path.open(encoding="utf-8") as stream:
+        return yaml.safe_load(stream) or {}
 
 
-def data_root():
-    """Where data/ lives: DATA_DIR from .env if set, else the repo folder."""
-    data_dir = os.getenv("DATA_DIR") # looks at the environment and .env is loaded on it from line 12
-    if data_dir:
-        return Path(data_dir) # it will return this if set 
-    return PROJECT_ROOT # if not it will return the default set on line 10 in this script
+def data_root() -> Path:
+    """Return the folder containing data/, using DATA_DIR when configured."""
+    return Path(os.getenv("DATA_DIR") or PROJECT_ROOT).expanduser()
 
 
-def raw_dir(cfg):
-    return data_root() / cfg["paths"]["raw_dir"]
+def raw_dir(cfg: dict | None = None) -> Path:
+    """Return the raw-data folder, accepting the project config when available."""
+    relative = (cfg or {}).get("paths", {}).get("raw_dir", "data/raw")
+    return data_root() / relative
 
 
-def processed_dir(cfg):
-    return data_root() / cfg["paths"]["processed_dir"]
+def processed_dir(cfg: dict | None = None) -> Path:
+    """Return the processed-data folder, accepting the project config when available."""
+    relative = (cfg or {}).get("paths", {}).get("processed_dir", "data/processed")
+    return data_root() / relative
 
 
-def camera_urls(cfg, only=None):
-    """{cam_id: rtsp url} for every camera in capture.yaml, or only the ones in `only`."""
-    cam = cfg["camera"]
-    password = os.getenv(cam["password_env"])
+def camera_urls(cfg: dict, only: list[str] | None = None) -> dict[str, str]:
+    """Build RTSP URLs for configured cameras, optionally selecting camera IDs."""
+    camera = cfg["camera"]
+    password = os.getenv(camera["password_env"])
     if not password:
-        raise RuntimeError(f"{cam['password_env']} is not set. Put it in .env")
+        raise RuntimeError(f"{camera['password_env']} is not set. Put it in .env")
 
-    cams = cfg["cameras"]
+    cameras = cfg["cameras"]
     if only:
-        unknown = [c for c in only if c not in cams]
+        unknown = [name for name in only if name not in cameras]
         if unknown:
             raise RuntimeError(f"unknown camera(s): {', '.join(unknown)}")
-        cams = {c: cams[c] for c in only}
+        cameras = {name: cameras[name] for name in only}
 
-    # password used as is: fine for ours, but @ : / in a password would break the url
-    return {c: f"rtsp://{cam['user']}:{password}@{v['ip']}:{cam['port']}/{cam['stream']}"
-            for c, v in cams.items()}
+    return {
+        name: f"rtsp://{camera['user']}:{password}@{details['ip']}:{camera['port']}/{camera['stream']}"
+        for name, details in cameras.items()
+    }
