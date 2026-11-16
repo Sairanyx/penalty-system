@@ -2,7 +2,7 @@
 
 camera:
   user: admin
-  password_env: CAMERA_PASSWORD
+  password_env: Password123!
   port: 554
   # main = full resolution (needed for annotation/detection), sub = low resolution
   stream: h264Preview_01_main
