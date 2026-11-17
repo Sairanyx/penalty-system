@@ -4,7 +4,7 @@ Raw session videos -> frames for annotation, all cameras aligned on the flash.
     uv run python scripts/data_preparation/vid_to_photos.py --session 2026-10-13_s01_track2
     uv run python scripts/data_preparation/vid_to_photos.py --session ... --fps 5 --overwrite
 
-Output: data/processed/<session>/<cam>/<cam>_f<frame>_t<ms>ms.jpg + frames_index.csv
+Output: data/processed/<session>/training/all/<cam>/<cam>_f<frame>_t<ms>ms.jpg + frames_index.csv
 Needs flash_ms in session.yaml, so run find_flash.py first.
 """
 
@@ -39,7 +39,7 @@ def main() -> int:
     args = ap.parse_args()
 
     sdir = config.raw_dir(cfg) / args.session
-    out_root = config.processed_dir(cfg) / args.session
+    out_root = config.processed_dir(cfg) / args.session / "training" / "all"
     videos = sorted(sdir.glob("cam*.mp4"))
     if not videos:
         log.error("no cam*.mp4 in %s", sdir)
