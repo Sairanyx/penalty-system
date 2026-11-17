@@ -2,8 +2,6 @@
 data/**
 !data/raw/
 !data/raw/.gitkeep
-!data/incoming/
-!data/incoming/.gitkeep
 !data/processed/
 !data/processed/.gitkeep
 *.mp4
@@ -36,3 +34,7 @@ Thumbs.db
 
 # Secrets
 .env
+.env/
+
+#Others
+.~lock.*

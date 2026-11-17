@@ -1,0 +1,34 @@
+import cv2
+import glob
+import os
+
+# Initialize ArUco detector (DICT_4X4_50)
+dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
+parameters = cv2.aruco.DetectorParameters()
+detector = cv2.aruco.ArucoDetector(dictionary, parameters)
+
+# Grab all extracted frames from Video A
+frame_paths = sorted(glob.glob("data/processed/frames_video_a/*.jpg"))
+
+print(f"Scanning all {len(frame_paths)} frames...")
+
+detected_frames = []
+all_found_ids = set()
+
+for path in frame_paths:
+    img = cv2.imread(path)
+    corners, ids, rejected = detector.detectMarkers(img)
+    
+    if ids is not None:
+        flat_ids = ids.flatten().tolist()
+        all_found_ids.update(flat_ids)
+        detected_frames.append((os.path.basename(path), flat_ids))
+
+print("\n--- RESULTS ---")
+print(f"Frames with any marker detected: {len(detected_frames)} / {len(frame_paths)}")
+print(f"Unique marker IDs found across all frames: {all_found_ids}")
+
+if detected_frames:
+    print("\nFirst few detections:")
+    for fname, ids in detected_frames[:5]:
+        print(f"  {fname}: IDs {ids}")
