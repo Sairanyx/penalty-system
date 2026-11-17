@@ -36,9 +36,12 @@ Use the session name `run.py` prints, here `2026-11-17_s01_demo`.
 
 | Step | Command | Output |
 |---|---|---|
-| 1, 2. Record and flash | `uv run python scripts/capture/run.py --name demo --notes "demo" --duration 60` | `data/raw/2026-11-17_s01_demo/` |
+| 1, 2. Record and flash, check window | `uv run python scripts/capture/run.py --name demo --notes "demo" --duration 60` | `data/raw/2026-11-17_s01_demo/` |
+| 1, 2. Record and flash, no window | `uv run python scripts/capture/run.py --name demo --notes "demo" --duration 60 --yes` | `data/raw/2026-11-17_s01_demo/` |
 | 3. Detect | `uv run python scripts/detection/detect_car.py --session 2026-11-17_s01_demo` | `detections/` |
 | 4. Pixels to metres | `uv run python scripts/fusion/detections_to_world.py --session 2026-11-17_s01_demo` | `world/` |
 | 5. Fuse | `uv run python scripts/fusion/fuse_session.py --session 2026-11-17_s01_demo` | `fused.csv` |
 | 5. Fuse picture | `uv run python scripts/fusion/plot_fused.py --session 2026-11-17_s01_demo` | `fused_check.png` |
 | 6. Penalties | `uv run python scripts/penalties/score_session.py --session 2026-11-17_s01_demo` | `penalties/`: `penalty.csv`, `events.csv`, `score.txt`, `track_events.png` |
+
+Note: only one of the two record commands is needed. In the check window, `y` or `Enter` accepts, `1` to `4` redoes a camera, `p` plays the videos and `x` quits. The flash can also be checked later in the same window with `uv run python scripts/capture/run.py --session 2026-11-17_s01_demo --from verify`.
