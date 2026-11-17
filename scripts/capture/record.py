@@ -72,7 +72,15 @@ def main() -> int:
         return 1
 
     stop = threading.Event()
-    threading.Thread(target=lambda: (input(), stop.set()), daemon=True).start()
+
+    def wait_for_enter():
+        try:
+            input()
+        except EOFError:
+            return      # no keyboard, e.g. started from another program: stop with --duration or Ctrl+C
+        stop.set()
+
+    threading.Thread(target=wait_for_enter, daemon=True).start()
     log.info("RECORDING %d cameras. Do the sync flash now. Press Enter to stop%s.", len(recorders),
              f" (auto-stop in {args.duration:.0f}s)" if args.duration else "")
 
