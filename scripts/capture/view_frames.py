@@ -1,18 +1,6 @@
-"""
-Look at the SAME frame number in all 4 cameras (no sync). Use it to find the
-flash by hand when find_flash.py is unsure; then save with
-    find_flash.py --session ... --set cam1=<frame> cam2=<frame> ...
-Replaces the old view_frames.py.
-
-    python scripts/capture/view_frames.py --session 2026-10-12_s01 --frame 50
-
-Keys: a/d = -1/+1 frame, s/w = -10/+10, x = quit
-"""
-
 import argparse
 import sys
 from pathlib import Path
-
 import cv2
 import numpy as np
 
@@ -20,7 +8,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from penalty_system import config
 
 TILE_W, TILE_H = 640, 360
-
 
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -60,7 +47,6 @@ def main() -> int:
         c.release()
     cv2.destroyAllWindows()
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())
