@@ -1,67 +1,64 @@
-# Lens calibration: recording the board
+# Lens calibration (step E)
 
-One video per camera with the ChArUco board, then a check that the board was found everywhere.
-Run everything from the repo root. Videos go to the external drive (`DATA_DIR` in `.env`).
+Every lens bends the picture a bit. This measures how much, once per camera, with the ChArUco board (defined in `configs/markers.yaml`).
 
-## Once per terminal
+## 1. Record the board
 
-```bash
-CAM_PW='<password>'
-DRIVE=/run/media/sairanyx/E476-F3F3/data    # your DATA_DIR + /data
-```
-
-## Per camera
-
-| Camera | IP |
-|--------|----|
-| cam1 | 192.168.1.101 |
-| cam2 | 192.168.1.102 |
-| cam3 | 192.168.1.103 |
-| cam4 | 192.168.1.104 |
-
-**1. Preview** (second terminal, keep it open while recording)
+Load the camera password once per terminal:
 
 ```bash
-ffplay -rtsp_transport tcp -x 960 -y 540 "rtsp://admin:$CAM_PW@192.168.1.101:554/h264Preview_01_sub"
+set -a; source .env; set +a
 ```
 
-**2. Record**
+Live preview of the camera, in a second terminal (cam1 is .101, cam2 .102, cam3 .103, cam4 .104):
+
+```bash
+ffplay -rtsp_transport tcp -x 960 -y 540 "rtsp://admin:$CAMERA_PASSWORD@192.168.1.101:554/h264Preview_01_sub"
+```
+
+Record about 2 minutes, press Enter to stop:
 
 ```bash
 uv run python scripts/capture/record.py --cams cam1 --name calib_cam1
 ```
 
-Wait for `RECORDING`, move the board for about 2 minutes, press **Enter**.
-It prints the session name, e.g. `2026-10-19_s01_calib_cam1`.
+Moving the board:
 
-**3. Check**
+- Cover the whole picture in 3 rows (far, middle, close) of 3 stops (left, middle, right).
+- At each stop: 2 s still, then tilt about 30 degrees one or two ways.
+- Extra time in the 4 corners of the picture.
+- Move slowly, hold it by the edges, avoid glare. No flash needed.
+
+## 2. Check
 
 ```bash
-uv run python scripts/calibration/detect_board.py --video $DRIVE/raw/2026-10-19_s01_calib_cam1/cam1.mp4
+uv run python scripts/calibration/detect_board.py --video data/raw/<session>/cam1.mp4
 ```
 
-Pause near the end (space). Orange dots must cover the whole image, the 4 corners most.
-A corner empty: record again and spend more time there.
+Pause near the end with space. The dots must cover the whole picture, the corners most. A corner empty: record again.
 
-Then the same for cam2, cam3, cam4 (change the IP, `--cams`, `--name` and the video path).
+## 3. Calculate
 
-## Moving the board
-
-Not every pixel. Cover every region of the image, mix the angles.
-
-```
-row 1  far (top of image)       left -> middle -> right
-row 2  middle                   right -> middle -> left
-row 3  close (bottom of image)  left -> middle -> right
+```bash
+uv run python scripts/calibration/calibrate_lens.py --cam cam1 --video data/raw/<session>/cam1.mp4
 ```
 
-- At each of the 9 stops: 2 s still facing the camera, then one or two tilts of about 30 degrees.
-- Extra time on the 4 corners. Near the edges the board may go partly out of the image.
-- Far away: hold the board higher and tip it back towards the camera.
-- Hold it by the edges, avoid glare, move slowly. 20 to 30 positions is enough.
-- No lights flash needed.
+Looks at every 10th frame, keeps up to 60 frames with at least 20 corners, and solves the lens with OpenCV `calibrateCamera`.
 
-## Do not change after calibrating
+Output: `configs/calibration/cam1_lens.yaml` with the camera matrix (focal length, image centre) and the distortion.
 
-- Resolution, zoom or focus: the lens calibration becomes invalid.
-- Camera position or angle: only the pose calibration (step B) needs redoing.
+## Results
+
+| Camera | Error |
+|---|---|
+| cam1 | 0.64 px |
+| cam2 | 1.14 px |
+| cam3 | 0.75 px |
+| cam4 | 1.10 px |
+
+The error is how far the board corners land from where the lens model puts them. About 1 px is good.
+
+## Redo when
+
+- Resolution, zoom or focus changes, or the camera is swapped.
+- Not when the camera only moves: then only the camera position (step F) is redone.
