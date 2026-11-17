@@ -9,11 +9,11 @@ Nothing needs to happen in real time, at least version 1.
 
 ## Start here
 
-**[docs/team_plan/Team_Plan_Claudia.md](docs/team_plan/Team_Plan_Claudia.md)** - overview: how the system works, the six
+**[history/docs/team_plan/Team_Plan_Claudia.md](history/docs/team_plan/Team_Plan_Claudia.md)** - overview: how the system works, the six
 parts milestones, open questions.
 
 The main plan is in [docs/team_plan/](docs/team_plan/), the one Claudia made.
-[docs/complicated_team_plan/](docs/complicated_team_plan/) is extra info we do
+[history/docs/complicated_team_plan/](history/docs/complicated_team_plan/) is extra info we do
 not need for now.
 
 ## Development environment
@@ -64,7 +64,7 @@ data/              Recordings and derived data (NOT tracked by git)
   raw/               organised sessions, never edited
   processed/         frames, CSVs, results - can be regenerated
 docs/              Team plan, one doc per part, Track 2 instructions
-notebooks/         Exploration and experiments - never part of the pipeline
+history/           old and unsure files, kept for the report
 scripts/           Command-line entry points
 src/penalty_system/  Source code, one package per pipeline stage
   capture/           recording, sync, ingest
@@ -72,7 +72,6 @@ src/penalty_system/  Source code, one package per pipeline stage
   detection/         finding the car
   fusion/            combining cameras into one path
   penalty/           track map and penalty rules
-  telemetry/         car data (later)
 tests/             Tests
 pyproject.toml     Python libraries (uv)
 uv.lock            Exact library versions (uv)
@@ -197,7 +196,7 @@ Keep branches small and pull `development` often to avoid conflicts.
 
 1. **Never commit video, datasets or model weights.** `data/` is gitignored.
    Recordings live on the external drive and cloud storage (see
-   [docs/complicated_team_plan/Part1_Capture.md](docs/complicated_team_plan/Part1_Capture.md)).
+   [history/docs/complicated_team_plan/Part1_Capture.md](history/docs/complicated_team_plan/Part1_Capture.md)).
 2. **Never work directly on `main`.**
 3. Commit messages are one sentence.
 
@@ -207,5 +206,5 @@ Week 1 - meeting with Amin, getting to know each other, research on project.
 
 Week 2 - environment setup, discussion on architecture, camera installation.
 
-Open questions are tracked in [docs/team_plan/Team_Plan_Claudia.md](docs/team_plan/Team_Plan_Claudia.md) and at the end of
+Open questions are tracked in [history/docs/team_plan/Team_Plan_Claudia.md](history/docs/team_plan/Team_Plan_Claudia.md) and at the end of
 each part's doc.

@@ -224,7 +224,7 @@ Three ways the penalty can train a car:
 
 > Opinion: learning live on the real car is slow and risky, and needs the live pipeline first. A simulator plus recordings is the most realistic for us.
 >
-> The missing piece: to learn from recordings, we also need what the driver did, the steering and the throttle, recorded with the same flash time. Without it we can only score runs, not teach from them. The empty `telemetry/` folder is the place for it.
+> The missing piece: to learn from recordings, we also need what the driver did, the steering and the throttle, recorded with the same flash time. Without it we can only score runs, not teach from them. The empty `telemetry` package, now in `history/src/telemetry/`, was meant for it.
 
 ## 9. Useful beyond RL
 
