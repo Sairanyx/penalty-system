@@ -69,14 +69,13 @@ def find_flash(video_path, window_s: float = 90.0, mode: str = "torch", rise: in
     return {"candidates": picked, "frames_read": n}
 
 def frame_time_ms(video_path, frame: int) -> int:
-    """Video timestamp (ms) of a given frame index."""
+    """Time of a frame in ms, read from the start of the video like detect_car.py does.
+    Jumping straight to the frame gives a wrong time, because our videos have a changing frame rate."""
     cap = cv2.VideoCapture(str(video_path))
-    try:
-        cap.set(cv2.CAP_PROP_POS_FRAMES, frame)
-        ok, _ = cap.read()
-        if not ok:
+    for _ in range(frame + 1):
+        if not cap.grab():
+            cap.release()
             raise RuntimeError(f"cannot read frame {frame} of {video_path}")
-        t = cap.get(cv2.CAP_PROP_POS_MSEC)
-        return int(round(t if t > 0 else frame / (cap.get(cv2.CAP_PROP_FPS) or 30.0) * 1000.0))
-    finally:
-        cap.release()
+    time_ms = cap.get(cv2.CAP_PROP_POS_MSEC)
+    cap.release()
+    return int(round(time_ms))

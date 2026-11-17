@@ -16,25 +16,12 @@ from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import quote
 
-import cv2
-
 from penalty_system import config
 from penalty_system.capture import session
-from penalty_system.capture.flash import find_flash
+from penalty_system.capture.flash import find_flash, frame_time_ms
 from penalty_system.capture.recorder import CameraRecorder, iso, video_info, wait_for_data
 
 log = logging.getLogger("pipeline")
-
-
-def frame_time_ms(video, frame):
-    """Time of a frame in ms, read from the start of the video like detect_car.py does.
-    Jumping straight to the frame gives a wrong time, because our videos have a changing frame rate."""
-    cap = cv2.VideoCapture(str(video))
-    for _ in range(frame + 1):
-        cap.grab()
-    time_ms = cap.get(cv2.CAP_PROP_POS_MSEC)
-    cap.release()
-    return int(round(time_ms))
 
 
 def _enter_pressed() -> bool:
