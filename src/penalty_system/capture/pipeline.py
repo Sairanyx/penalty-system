@@ -16,16 +16,31 @@ from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import quote
 
+import cv2
+
 from penalty_system import config
 from penalty_system.capture import session
-from penalty_system.capture.flash import find_flash, frame_time_ms
+from penalty_system.capture.flash import find_flash
 from penalty_system.capture.recorder import CameraRecorder, iso, video_info, wait_for_data
 
 log = logging.getLogger("pipeline")
 
 
+def frame_time_ms(video, frame):
+    """Time of a frame in ms, read from the start of the video like detect_car.py does.
+    Jumping straight to the frame gives a wrong time, because our videos have a changing frame rate."""
+    cap = cv2.VideoCapture(str(video))
+    for _ in range(frame + 1):
+        cap.grab()
+    time_ms = cap.get(cv2.CAP_PROP_POS_MSEC)
+    cap.release()
+    return int(round(time_ms))
+
+
 def _enter_pressed() -> bool:
     """Non-blocking check for Enter (no stray input() thread left behind after auto-stop)."""
+    if not sys.stdin or not sys.stdin.isatty():
+        return False    # no keyboard, e.g. started from another program: stop with --duration or Ctrl+C
     if os.name == "nt":
         import msvcrt
         while msvcrt.kbhit():
@@ -264,30 +279,9 @@ def import_session(cfg, sources: list[str], suffix: str = "", notes: str = "",
     return sdir
 
 
-def processed_dir(cfg) -> Path:
-    """Folder for extracted frames: config.processed_dir() if it exists, else paths.processed_dir
-    from capture.yaml (relative paths are resolved from the project root, like raw_dir), else
-    <raw dir>/../processed."""
-    fn = getattr(config, "processed_dir", None)
-    if fn:
-        return Path(fn(cfg))
-    paths = cfg.get("paths") or {}
-    raw_abs = Path(config.raw_dir(cfg))
-    rel = paths.get("processed_dir")
-    if rel:
-        p = Path(rel)
-        if p.is_absolute():
-            return p
-        raw_parts = Path(paths.get("raw_dir", "")).parts
-        n = len(raw_parts)
-        if n and raw_abs.parts[-n:] == raw_parts and n <= len(raw_abs.parents):
-            return raw_abs.parents[n - 1] / p
-    return raw_abs.parent / "processed"
-
-
 def extract_session(cfg, sdir: Path, fps: float | None = None, fmt: str | None = None,
                     skip_after_s: float | None = None, overwrite: bool = False) -> dict[str, list[dict]] | None:
-    """Cut frames of every camera with frames.extract_frames into data/processed/<run>/<cam>/.
+    """Cut frames of every camera with frames.extract_frames into data/processed/<run>/training/all/<cam>/.
 
     Uses flash_ms from session.yaml, so all cameras are sampled at the same real moments
     (flash + skip_after_s + k/fps). Defaults come from cfg["frames"] (fps, format, skip_after_flash_s,
@@ -310,7 +304,7 @@ def extract_session(cfg, sdir: Path, fps: float | None = None, fmt: str | None =
         log.error("No flash_frames in session.yaml - run the flash step first")
         return None
 
-    out_root = processed_dir(cfg) / sdir.name
+    out_root = config.processed_dir(cfg) / sdir.name / "training" / "all"
     log.info("Extracting %s fps, %s, from flash+%.1fs -> %s", fps, fmt, skip, out_root)
 
     def work(cam):
@@ -325,8 +319,8 @@ def extract_session(cfg, sdir: Path, fps: float | None = None, fmt: str | None =
         log.info("[%s] %d frames", cam, len(rows))
         return cam, rows
 
-    with ThreadPoolExecutor(len(cams)) as ex:
-        result = dict(ex.map(work, cams))
+    # one camera after another: 4 at once is slower, because the drive has to write 4 places at once
+    result = dict(work(cam) for cam in cams)
 
     with open(out_root / "frames.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["cam", "frame_idx", "video_ms", "flash_rel_ms", "filename"])

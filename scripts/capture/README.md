@@ -8,7 +8,7 @@ The capture pipeline turns a 4-camera recording into a clean image dataset. Prev
 
 **Pipeline:**
 
-Record (4 cameras) → Detect sync flash → Manual fix if unsure → Confirm → Save → Extract frames
+Record (4 cameras) → Detect sync flash → Manual fix if unsure → Confirm → Save → (Extract frames, with `--extract`)
 
 **What the team gets:**
 
@@ -24,15 +24,15 @@ Record (4 cameras) → Detect sync flash → Manual fix if unsure → Confirm �
 3. **Handle uncertainty.** If it is unsure about a camera, the operator picks a candidate, switches to manual mode, or skips that camera.
 4. **Confirm.** A grid shows the frames just before, at, and after the flash for every camera. The operator accepts, redoes one camera, or opens playback. A cross-camera timing check warns if one frame looks wrong.
 5. **Save.** Flash frames and timestamps are stored in the session metadata.
-6. **Extract frames.** Images are cut from every camera at the same real moments, starting from the flash.
+6. **Extract frames, only with `--extract`.** Images are cut from every camera at the same real moments, starting from the flash. Only needed to annotate and train YOLO, `detect_car.py` reads the videos directly.
 
 ## Output Layout
 
 | Location | Contents |
 |---|---|
 | `data/raw/<run>/` | `cam1.mp4` to `cam4.mp4` and `session.yaml` (notes, flash frames, timings) |
-| `data/processed/<run>/<camera>/` | Extracted images, e.g. `cam1_f000076_t00002533ms.jpg` |
-| `data/processed/<run>/frames.csv` | Index of every image, including time relative to the flash |
+| `data/processed/<run>/training/all/<camera>/` | Extracted images, only with `--extract`, e.g. `cam1_f000076_t00002533ms.jpg` |
+| `data/processed/<run>/training/all/frames.csv` | Index of every image, including time relative to the flash |
 
 Run folders are named `<date>_sNN` by default (e.g. `2026-10-12_s01`), or with a custom name.
 
@@ -49,7 +49,7 @@ Run from the project root.
 | Skip confirmation if all flashes found confidently | add `--yes` |
 | Pick flash frames by hand | add `--manual` |
 | Re-cut frames only | `python scripts/capture/run.py --session test_2 --from extract --fps 10` |
-| Stop before frame extraction | add `--no-extract` |
+| Also cut jpg frames, only for annotation | add `--extract` |
 
 ## Operator Controls
 
@@ -94,5 +94,5 @@ When automatic detection is unsure, the operator is prompted in the terminal, an
 
 - Flash detection, manual correction, confirmation, and frame extraction have been exercised on a real test session. Live camera recording reuses the existing recorder code.
 - The cross-camera timing check works for recorded sessions. Imported videos have no recording timestamps, so that check is skipped and the visual confirmation is the safeguard.
-- If extraction is re-run with different settings, delete the run's `data/processed/<run>/` folder first, so old and new images are not mixed.
+- If extraction is re-run with different settings, delete the run's `data/processed/<run>/training/all/` folder first, so old and new images are not mixed.
 - Existing individual scripts (`record.py`, `find_flash.py`, `view_frames.py`, `playback.py`) still work on their own.

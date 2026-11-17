@@ -61,7 +61,6 @@ versions), `.python-version` (3.12). **Never committed:** `.venv/`
 ```
 configs/           YAML configuration - cameras, track geometry, penalty rules
 data/              Recordings and derived data (NOT tracked by git)
-  incoming/          new videos straight from the cameras
   raw/               organised sessions, never edited
   processed/         frames, CSVs, results - can be regenerated
 docs/              Team plan, one doc per part, Track 2 instructions

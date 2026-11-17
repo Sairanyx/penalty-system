@@ -2,7 +2,7 @@
 Whole pipeline in one command:
     record -> find flash -> (manual fix if unsure) -> verify -> save -> cut frames
 
-Result: data/raw/<run>/cam1..4.mp4 + session.yaml, data/processed/<run>/<cam>/*.jpg + frames.csv
+Result: data/raw/<run>/cam1..4.mp4 + session.yaml, data/processed/<run>/training/all/<cam>/*.jpg + frames.csv (only with --extract)
 
     python scripts/capture/run.py --notes "5 laps" --duration 300       # with cameras
     python scripts/capture/run.py --folder test_3 --notes "..."         # record into data/raw/test_3
@@ -12,7 +12,7 @@ Result: data/raw/<run>/cam1..4.mp4 + session.yaml, data/processed/<run>/<cam>/*.
     python scripts/capture/run.py --session 2026-10-12_s01 --from verify # re-check saved flash frames
     python scripts/capture/run.py --session 2026-10-12_s01 --from extract  # only cut frames
     add --yes       to skip verification when all flashes were found confidently
-    add --no-extract to stop after the flash step
+    add --extract   to also cut jpg frames (only needed for annotation, detect_car.py reads the videos)
 
 If the auto-detector is unsure about a camera you get a prompt in the terminal
 (pick a candidate / manual / skip). Manual opens a window where every camera
@@ -124,7 +124,7 @@ def do_extract(cfg, sdir, args) -> int:
                                    skip_after_s=args.skip_after, overwrite=args.overwrite)
     if res is None:
         return 1
-    print(f"\nFrames: {pipeline.processed_dir(cfg) / sdir.name}  "
+    print(f"\nFrames: {config.processed_dir(cfg) / sdir.name / 'training' / 'all'}  "
           + ", ".join(f"{c}: {len(r)}" for c, r in res.items()))
     return 0
 
@@ -140,7 +140,8 @@ def main() -> int:
     ap.add_argument("--manual", action="store_true", help="skip auto-detect, pick all frames by hand")
     ap.add_argument("--yes", action="store_true",
                     help="no verification if all flashes were found confidently and the sync check passes")
-    ap.add_argument("--no-extract", action="store_true", help="stop after the flash step")
+    ap.add_argument("--extract", action="store_true",
+                    help="also cut jpg frames, only needed for annotation (detect_car.py reads the videos)")
     ap.add_argument("--fps", type=float, help="frames per second to cut (default: config frames.fps or 5)")
     ap.add_argument("--fmt", choices=["jpg", "png"], help="image format (default: config or jpg)")
     ap.add_argument("--skip-after", type=float, help="seconds after the flash to start cutting (default 0)")
@@ -224,9 +225,9 @@ def main() -> int:
     ff = pipeline.save_flash(sdir, frames)
     print(f"\nSaved to {sdir / 'session.yaml'}: {ff}")
 
-    # 5. cut frames
-    if args.no_extract:
-        print(f"Next: python scripts/capture/run.py --session {name} --from extract")
+    # 5. cut frames, only when asked for
+    if not args.extract:
+        print(f"Next: uv run python scripts/detection/detect_car.py --session {name}")
         return 0
     return do_extract(cfg, sdir, args)
 
