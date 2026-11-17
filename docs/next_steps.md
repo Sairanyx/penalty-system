@@ -4,9 +4,10 @@ Ideas to make the pipeline safer, faster and easier to use. Nothing here is buil
 
 ## 1. Safer runs
 
-- **Auto rename:** a new run never overwrites an old one. Every run gets its own folder, for example `runs/2026-11-17_1430/`.
+- **Auto rename everywhere, unless you say otherwise:** no step ever overwrites or mixes old output. This counts for every step: recording, flash, frame cuts, detection, fusion and penalties. When the output already exists, the new one gets a new name, for example `detections_2/` or `penalties_2026-11-17_1430/`. Only `--overwrite` replaces the old one on purpose. Recording already does this for sessions (`_s01`, `_s02`, ...), but `--folder` with an existing name stops with an error instead of picking a new name.
 - **Checkpoints:** every step writes to a temporary file first and renames it only when it is complete. A step stopped halfway leaves the last good checkpoint untouched.
 - **Skip what is done:** a step whose output already exists is skipped. Use `--force` to run it again.
+- **Frame cuts with their settings in the name:** cutting jpg frames again with another `--fps` now mixes old and new frames in `training/all/`, so today you have to delete the folder first. Instead, every cut gets its own folder named after its settings, for example `training/fps10_skip2/` and `training/fps3_skip2/`. Cutting with the same settings again skips the frames that exist, cutting with new settings makes a new folder. Old cuts are never overwritten or mixed, and the folder name tells which fps it was. `selected/` then says which cut its frames came from.
 
 > Opinion: easy and very useful. Do this first, it protects all the data.
 
@@ -16,6 +17,17 @@ Ideas to make the pipeline safer, faster and easier to use. Nothing here is buil
 - Each step still works on its own, so one step can be run again by hand.
 
 - **Fix:** `record.py` prints an `EOFError` when it is not started from a real terminal, for example from another script. It waits for Enter to stop, but there is no keyboard. The recording is still fine. The one-liner must handle this.
+
+- **Clear terminal output:** every step prints when it starts, a progress line, how long it took and what it saved. At the end one summary, for example:
+
+  ```
+  [1/6] Record ........ done  62 s   data/raw/2026-11-17_s01_demo/
+  [2/6] Flash ......... done  25 s   cam1 307, cam2 306, cam3 303, cam4 296
+  [3/6] Detect ........ done  70 s   1718 / 1810 / 1858 / 1701 detections
+  [4/6] Metres ........ done   1 s
+  [5/6] Fuse .......... done   1 s   1297 rows, 5 laps
+  [6/6] Penalties ..... done   1 s   mean 15.1, 9 events
+  ```
 
 > Opinion: keep the separate scripts. The one-liner just calls them in order.
 
