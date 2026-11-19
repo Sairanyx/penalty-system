@@ -1,6 +1,69 @@
 import unittest
 
 from penalty_system.fusion.fuse import CameraObservation, fuse_positions
+from scripts.fusion.fuse_session import add_laps, snap_to_grid
+
+
+def _position(x: float | None, y: float | None, status: str = "measured") -> dict:
+    return {
+        "time_ms": 0.0,
+        "x_m": x,
+        "y_m": y,
+        "confidence": 0.8 if status == "measured" else None,
+        "cameras": 1 if status == "measured" else 0,
+        "spread_m": None,
+        "status": status,
+    }
+
+
+class LapAndGridTests(unittest.TestCase):
+    line = ((0.0, -1.0), (0.0, 1.0))
+
+    def test_three_forward_crossings_make_laps_one_two_and_three(self) -> None:
+        points = [
+            (-1, 0), (1, 0), (1, 2), (-1, 2), (-1, 0),
+            (1, 0), (1, 2), (-1, 2), (-1, 0), (1, 0),
+        ]
+        rows = [_position(x, y) for x, y in points]
+
+        add_laps(rows, self.line)  # type: ignore[arg-type]
+
+        self.assertEqual([row["lap"] for row in rows], [0, 1, 1, 1, 1, 2, 2, 2, 2, 3])
+
+    def test_forward_then_backward_crossing_returns_to_previous_lap(self) -> None:
+        rows = [_position(-1, 0), _position(1, 0), _position(-1, 0)]
+
+        add_laps(rows, self.line)  # type: ignore[arg-type]
+
+        self.assertEqual([row["lap"] for row in rows], [0, 1, 0])
+
+    def test_jittering_to_and_from_the_line_does_not_count_extra_laps(self) -> None:
+        points = [(-1, 0), (0, 0), (-1, 0), (0, 0), (-1, 0)]
+        rows = [_position(x, y) for x, y in points]
+
+        add_laps(rows, self.line)  # type: ignore[arg-type]
+
+        self.assertEqual([row["lap"] for row in rows], [0, 0, 0, 0, 0])
+
+    def test_unknown_rows_keep_the_current_lap(self) -> None:
+        rows = [_position(-1, 0), _position(1, 0), _position(None, None, "unknown"), _position(1, 0)]
+
+        add_laps(rows, self.line)  # type: ignore[arg-type]
+
+        self.assertEqual([row["lap"] for row in rows], [0, 1, 1, 1])
+
+    def test_snap_to_grid_keeps_the_closest_row_when_points_collide(self) -> None:
+        rows = [
+            {"time_ms": 38.0, "x_m": 38.0},
+            {"time_ms": 41.0, "x_m": 41.0},
+            {"time_ms": 79.0, "x_m": 79.0},
+        ]
+
+        grid = snap_to_grid(rows)
+
+        self.assertEqual(set(grid), {40, 80})
+        self.assertEqual(grid[40]["time_ms"], 41.0)
+        self.assertEqual(grid[80]["time_ms"], 79.0)
 
 
 class FusePositionsTests(unittest.TestCase):
