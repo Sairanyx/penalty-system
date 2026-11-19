@@ -69,7 +69,9 @@ def _crossed(line, start, end) -> int:
     p, q = line
     side_start = _side(p, q, start)
     side_end = _side(p, q, end)
-    if (side_start < 0) == (side_end < 0):
+    # A touch or a run along the line is not a crossing. add_laps() remembers
+    # the last point off the line, so exact line points are handled cleanly.
+    if side_start * side_end >= 0:
         return 0
     if (_side(start, end, p) < 0) == (_side(start, end, q) < 0):
         return 0
@@ -83,18 +85,47 @@ def add_laps(rows: list[FusedPosition], line) -> None:
     for row in rows:
         if row["status"] == "measured":
             point = (row["x_m"], row["y_m"])
-            if previous is not None:
+            side = _side(line[0], line[1], point)
+            if previous is not None and side != 0:
                 crossing = _crossed(line, previous, point)
                 if crossing:
                     if direction == 0:
                         direction = crossing
                     lap += 1 if crossing == direction else -1
-            previous = point
+            if side != 0:
+                previous = point
         row["lap"] = lap  # type: ignore[typeddict-unknown-key]
 
 
 def _round_or_empty(value):
     return "" if value is None else round(value, 4)
+
+
+def _write_fused_csv(path, rows) -> None:
+    with path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=OUTPUT_FIELDS)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow(
+                {
+                    "time_ms": row["time_ms"],
+                    "x_m": _round_or_empty(row["x_m"]),
+                    "y_m": _round_or_empty(row["y_m"]),
+                    "confidence": _round_or_empty(row["confidence"]),
+                    "cameras": row["cameras"],
+                    "spread_m": _round_or_empty(row["spread_m"]),
+                    "status": row["status"],
+                    "lap": row["lap"],  # type: ignore[typeddict-item]
+                }
+            )
+
+
+def _lap_label(lap: int, final_lap: int) -> str:
+    if lap == 0:
+        return " (before start)"
+    if lap == final_lap:
+        return " (not finished)"
+    return ""
 
 
 def main() -> None:
@@ -137,28 +168,26 @@ def main() -> None:
     fused = fuse_positions(times, observations, outlier_threshold_m=OUTLIER_M)
     add_laps(fused, config.load_config("laps")["start_line"])
     folder.mkdir(parents=True, exist_ok=True)
-    with (folder / "fused.csv").open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.DictWriter(stream, fieldnames=OUTPUT_FIELDS)
-        writer.writeheader()
-        for row in fused:
-            writer.writerow(
-                {
-                    "time_ms": row["time_ms"],
-                    "x_m": _round_or_empty(row["x_m"]),
-                    "y_m": _round_or_empty(row["y_m"]),
-                    "confidence": _round_or_empty(row["confidence"]),
-                    "cameras": row["cameras"],
-                    "spread_m": _round_or_empty(row["spread_m"]),
-                    "status": row["status"],
-                    "lap": row["lap"],  # type: ignore[typeddict-item]
-                }
-            )
+    _write_fused_csv(folder / "fused.csv", fused)
+    rows_by_lap: dict[int, list[FusedPosition]] = {}
+    for row in fused:
+        lap = row["lap"]  # type: ignore[typeddict-item]
+        rows_by_lap.setdefault(lap, []).append(row)
+
+    final_lap = max(rows_by_lap)
+    for lap, lap_rows in sorted(rows_by_lap.items()):
+        lap_folder = folder / "laps" / f"lap{lap}"
+        lap_folder.mkdir(parents=True, exist_ok=True)
+        lap_path = lap_folder / "fused.csv"
+        _write_fused_csv(lap_path, lap_rows)
+        count = sum(row["status"] == "measured" for row in lap_rows)
+        print(f"lap {lap}{_lap_label(lap, final_lap)}: {count} measured rows, saved to {lap_path}")
 
     measured = [row for row in fused if row["status"] == "measured"]
     spreads = [row["spread_m"] for row in measured if row["spread_m"] is not None]
     spread_summary = f"median spread {median(spreads):.3f} m" if spreads else "no multi-camera spread values"
     print(f"{len(fused)} grid points, {len(measured)} measured, {spread_summary}")
-    print(f"laps: {fused[-1]['lap']}")  # type: ignore[typeddict-item]
+    print(f"laps: {final_lap}")
     print(f"Saved to {folder / 'fused.csv'}")
 
 
