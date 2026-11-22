@@ -31,19 +31,19 @@ from penalty_system import config
 from penalty_system.capture import manual, pipeline, session
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper(),
-                    format="%(asctime)s | %(levelname)-7s | %(message)s", datefmt="%H:%M:%S")
+                    format="  %(message)s")      # short and indented, like the steps in run_all.py
 log = logging.getLogger("run")
 
 
 def ask_unsure(cam: str, cands: list[dict]):
     """Terminal prompt for one unsure camera -> ("pick", frame) | ("manual", None) | ("skip", None)."""
-    print(f"\n{cam}: " + ("UNSURE" if cands else "nothing found"))
+    print(f"\n  {cam}: " + ("UNSURE" if cands else "nothing found"))
     for i, x in enumerate(cands, 1):
-        print(f"  [{i}] frame {x['frame']} ({x['ms'] / 1000:.2f}s, score {x['score'] * 100:.2f})")
+        print(f"    [{i}] frame {x['frame']} ({x['ms'] / 1000:.2f}s, score {x['score'] * 100:.2f})")
     hint = f"[1-{len(cands)}] pick  [Enter] = 1  " if cands else ""
     hint += "[m] manual  [s] skip camera  [q] abort"
     while True:
-        a = input(f"  {hint}: ").strip().lower()
+        a = input(f"    {hint}: ").strip().lower()
         if a == "" and cands:
             return "pick", cands[0]["frame"]
         if a.isdigit() and 1 <= int(a) <= len(cands):
@@ -76,12 +76,12 @@ def collect_frames(cfg, sdir, cams, args):
     if args.manual:
         manual_cams, interactive, preset = list(cams), True, dict(saved)
     else:
-        print(f"Searching the flash in {len(cams)} videos...")
+        print(f"  Searching the flash in {len(cams)} videos...")
         sure, cands = pipeline.detect_flash(cfg, sdir, args.window, args.mode)
         picked.update(sure)
         for c in cams:
             if c in sure:
-                print(f"{c}: frame {sure[c]}")
+                print(f"  {c}: flash at frame {sure[c]}")
         for c in cams:
             if c in sure:
                 continue
@@ -107,10 +107,10 @@ def collect_frames(cfg, sdir, cams, args):
 
 def print_sync(sync):
     if sync is None:
-        print("Sync check: not available (no ffmpeg_start in session.yaml)")
+        print("  Sync check: not available (no ffmpeg_start in session.yaml)")
         return
     offs = ", ".join(f"{c} {v:+.0f}ms" for c, v in sorted(sync["offsets_ms"].items()))
-    print(f"Sync check: spread {sync['spread_ms']:.0f} ms  ({offs})")
+    print(f"  Sync check: spread {sync['spread_ms']:.0f} ms  ({offs})")
     if not sync["ok"]:
         print("  WARNING: cameras disagree on the flash time - one of the frames is probably wrong")
 
@@ -124,7 +124,7 @@ def do_extract(cfg, sdir, args) -> int:
                                    skip_after_s=args.skip_after, overwrite=args.overwrite)
     if res is None:
         return 1
-    print(f"\nFrames: {config.processed_dir(cfg) / sdir.name / 'training' / 'all'}  "
+    print(f"\n  Frames: {config.processed_dir(cfg) / sdir.name / 'training' / 'all'}  "
           + ", ".join(f"{c}: {len(r)}" for c, r in res.items()))
     return 0
 
@@ -223,11 +223,11 @@ def main() -> int:
 
     # 4. save
     ff = pipeline.save_flash(sdir, frames)
-    print(f"\nSaved to {sdir / 'session.yaml'}: {ff}")
+    print(f"  Saved to {sdir / 'session.yaml'}: {ff}")
 
     # 5. cut frames, only when asked for
     if not args.extract:
-        print(f"Next: uv run python scripts/detection/detect_car.py --session {name}")
+        print(f"  Next: uv run python scripts/detection/detect_car.py --session {name}")
         return 0
     return do_extract(cfg, sdir, args)
 
