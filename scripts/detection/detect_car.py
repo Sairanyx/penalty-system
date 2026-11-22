@@ -7,6 +7,8 @@ from ultralytics import YOLO
 
 from penalty_system import config
 
+BATCH = 16       # frames given to YOLO at once
+
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Run YOLO car detection on a 4-camera session.")
@@ -26,30 +28,37 @@ def detect_one_camera(cam_idx, video_path, csv_path, weights):
     with open(csv_path, "w", encoding="utf-8") as f:
         f.write("time_ms,x,y,frame,confidence\n")
 
-        while cap.isOpened():
-            ret, frame = cap.read()
-            if not ret:
-                break
+        while True:
+            # read up to 16 frames
+            frames = []
+            times = []
+            while len(frames) < BATCH:
+                ret, frame = cap.read()
+                if not ret:
+                    break
+                frames.append(frame)
+                times.append(cap.get(cv2.CAP_PROP_POS_MSEC))
+            if not frames:
+                break                              # end of the video
 
-            time_ms = cap.get(cv2.CAP_PROP_POS_MSEC)
-            results = model(frame, imgsz=512, verbose=False)
+            # YOLO looks at all 16 frames in one go, much faster on the GPU. quantize=16 = faster, smaller numbers
+            results = model(frames, imgsz=512, verbose=False, quantize=16)
 
-            best_box = None
-            max_conf = 0.0
-
-            for r in results:
+            for r, time_ms in zip(results, times):
+                best_box = None
+                max_conf = 0.0
                 for box in r.boxes:
                     conf = float(box.conf[0])
                     if conf > max_conf:
                         max_conf = conf
                         best_box = box
 
-            if best_box is not None:
-                x_center, y_center = best_box.xywh[0].tolist()[:2]
-                f.write(f"{time_ms:.1f},{x_center:.1f},{y_center:.1f},{frame_idx},{max_conf:.4f}\n")
+                if best_box is not None:
+                    x_center, y_center = best_box.xywh[0].tolist()[:2]
+                    f.write(f"{time_ms:.1f},{x_center:.1f},{y_center:.1f},{frame_idx},{max_conf:.4f}\n")
 
-            frame_idx += 1
-            bar.update(1)
+                frame_idx += 1
+            bar.update(len(frames))
 
     bar.close()
     cap.release()
