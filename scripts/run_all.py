@@ -3,7 +3,11 @@ The whole pipeline in one command. Run it from the repo folder.
 
     uv run python scripts/run_all.py --name demo --notes "3 laps"
     uv run python scripts/run_all.py --session 2026-11-17_s01_demo     skip recording if already done
-"""
+    uv run python scripts/run_all.py --session 2026-11-17_s01_demo --from 4     only redo steps 4 to 6
+
+Old results are never overwritten: they are renamed to <session>_old_<date>_<time>. Use --overwrite to replace them.
+    
+    """
 
 import argparse
 import subprocess
@@ -18,6 +22,8 @@ LINE = "-" * 60
 
 def run(number, title, command, output, show_text=False):
     """Run one step: its title, its progress bars, how long it took and where the results are."""
+    if number < args.start_step:
+        return                                  # skipped, see --from
     print(f"\n\nStep {number} of 6: {title}", flush=True)
     start = time.time()
     if show_text:
@@ -35,6 +41,8 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--name", default="", help="added to the session name, e.g. demo")
 parser.add_argument("--notes", default="", help="what is recorded")
 parser.add_argument("--session", help="an existing session, no recording")
+parser.add_argument("--from", dest="start_step", type=int, default=1, help="start at this step, e.g. 4 to redo fusion, pictures and penalties")
+parser.add_argument("--overwrite", action="store_true", help="replace the old results instead of keeping them")
 args = parser.parse_args()
 
 if args.session:
@@ -48,6 +56,12 @@ print(f"  Session: {name}")
 print(f"  Results: {results}")
 print("=" * 60)
 start_all = time.time()
+
+# keeps the old results: rename their folder, so this run starts in an empty one
+if results.exists() and args.start_step <= 2 and not args.overwrite:
+    old = results.parent / f"{name}_old_{time.strftime('%Y-%m-%d_%H%M')}"
+    results.rename(old)
+    print(f"  Old results kept in: {old}")
 
 if not args.session:
     run(1, "Recording the 4 cameras and finding the flash",
