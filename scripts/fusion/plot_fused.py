@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import math
 
 import matplotlib
 
@@ -28,22 +29,19 @@ def _track_lines(track: dict) -> list[tuple[list, str]]:
     return lines
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--session", required=True, help="session folder name")
-    session = parser.parse_args().session
-    folder = config.processed_dir() / session
-
-    with (folder / "fused.csv").open(newline="", encoding="utf-8") as stream:
-        rows = [row for row in csv.DictReader(stream) if row["status"] == "measured"]
-    track = config.load_config("track")
-
-    figure, axis = plt.subplots(figsize=(7, 9))
+def _draw_map(axis, rows: list[dict], track: dict, start_line) -> object | None:
     for points, color in _track_lines(track):
         xs = [point[0] for point in points] + [points[0][0]]
         ys = [point[1] for point in points] + [points[0][1]]
         axis.plot(xs, ys, color=color, linewidth=1)
 
+    axis.plot(
+        [start_line[0][0], start_line[1][0]],
+        [start_line[0][1], start_line[1][1]],
+        color="black",
+        linewidth=3,
+    )
+    dots = None
     if rows:
         dots = axis.scatter(
             [float(row["x_m"]) for row in rows],
@@ -53,13 +51,95 @@ def main() -> None:
             cmap="viridis",
             vmax=0.15,
         )
-        figure.colorbar(dots, label="spread_m")
     axis.set_aspect("equal")
-    axis.set_title(f"fused.csv on track.yaml, {session}")
+    return dots
+
+
+def _lap_title(lap: int, final_lap: int) -> str:
+    if lap == 0:
+        suffix = " (before start)"
+    elif lap == final_lap:
+        suffix = " (not finished)"
+    else:
+        suffix = ""
+    return f"Lap {lap}{suffix}"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--session", required=True, help="session folder name")
+    session = parser.parse_args().session
+    folder = config.processed_dir() / session
+
+    with (folder / "fused.csv").open(newline="", encoding="utf-8") as stream:
+        all_rows = list(csv.DictReader(stream))
+    rows = [row for row in all_rows if row["status"] == "measured"]
+    laps = sorted({int(row["lap"]) for row in all_rows})
+    final_lap = max(laps)
+    track = config.load_config("track")
+    start_line = config.load_config("laps")["start_line"]
+
+    figure, axis = plt.subplots(figsize=(7, 9))
+    dots = _draw_map(axis, rows, track, start_line)
+    axis.set_title(f"Fused positions on track, {session}")
     output = folder / "fused_check.png"
+    if dots is not None:
+        figure.colorbar(dots, label="spread_m")
     figure.savefig(output, dpi=110, bbox_inches="tight")
     plt.close(figure)
     print(f"{len(rows)} measured rows, saved to {output}")
+
+    for lap in laps:
+        lap_rows = [
+            row
+            for row in all_rows
+            if int(row["lap"]) == lap and row["status"] == "measured"
+        ]
+        lap_folder = folder / "laps" / f"lap{lap}"
+        lap_folder.mkdir(parents=True, exist_ok=True)
+        figure, axis = plt.subplots(figsize=(7, 9))
+        dots = _draw_map(axis, lap_rows, track, start_line)
+        axis.set_title(f"{_lap_title(lap, final_lap)}, {session}")
+        if dots is not None:
+            figure.colorbar(dots, label="spread_m")
+        output = lap_folder / "fused_check.png"
+        figure.savefig(output, dpi=110, bbox_inches="tight")
+        plt.close(figure)
+        print(
+            f"{_lap_title(lap, final_lap)}: {len(lap_rows)} measured rows, "
+            f"saved to {output}"
+        )
+
+    columns = 3
+    row_count = math.ceil(len(laps) / columns)
+    figure, axes = plt.subplots(
+        row_count,
+        columns,
+        figsize=(5 * columns, 4 * row_count),
+        squeeze=False,
+    )
+    all_lap_axes = []
+    shared_dots = None
+    for index, lap in enumerate(laps):
+        axis = axes.flat[index]
+        lap_rows = [
+            row
+            for row in all_rows
+            if int(row["lap"]) == lap and row["status"] == "measured"
+        ]
+        dots = _draw_map(axis, lap_rows, track, start_line)
+        if shared_dots is None and dots is not None:
+            shared_dots = dots
+        axis.set_title(_lap_title(lap, final_lap))
+        all_lap_axes.append(axis)
+    for axis in list(axes.flat)[len(laps) :]:
+        axis.set_visible(False)
+    if shared_dots is not None:
+        figure.colorbar(shared_dots, ax=all_lap_axes, label="spread_m", shrink=0.8)
+    output = folder / "fused_laps.png"
+    figure.savefig(output, dpi=130, bbox_inches="tight")
+    plt.close(figure)
+    print(f"saved all lap maps to {output}")
 
 
 if __name__ == "__main__":
