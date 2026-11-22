@@ -3,6 +3,7 @@ import cv2
 from ultralytics import YOLO
 
 from penalty_system import config
+from tqdm import tqdm
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Run YOLO car detection on a 4-camera session.")
@@ -37,6 +38,8 @@ def main():
 
         cap = cv2.VideoCapture(str(video_path))
         frame_idx = 0
+        total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        bar = tqdm(total=total, desc=f"  cam{cam_idx}", unit="frame", ncols=70)
 
         with open(csv_path, "w", encoding="utf-8") as f:
             f.write("time_ms,x,y,frame,confidence\n")
@@ -64,6 +67,9 @@ def main():
                     f.write(f"{time_ms:.1f},{x_center:.1f},{y_center:.1f},{frame_idx},{max_conf:.4f}\n")
 
                 frame_idx += 1
+                bar.update(1)
+
+        bar.close()
 
         cap.release()
         print(f"Finished cam{cam_idx} ({frame_idx} frames evaluated).")

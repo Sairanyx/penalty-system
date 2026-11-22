@@ -10,6 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from penalty_system import config
+from tqdm import tqdm
 
 
 def _track_lines(track: dict) -> list[tuple[list, str]]:
@@ -89,7 +90,7 @@ def main() -> None:
     plt.close(figure)
     print(f"{len(rows)} measured rows, saved to {output}")
 
-    for lap in laps:
+    for lap in tqdm(laps, desc="  Track maps", unit="lap", ncols=70):
         lap_rows = [
             row
             for row in all_rows
