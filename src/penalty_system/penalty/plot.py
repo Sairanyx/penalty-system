@@ -51,7 +51,7 @@ def plot_penalties(
         c=[row["penalty"] for row in measured],
         cmap=PENALTY_CMAP,
         norm=Normalize(vmin=0, vmax=100),
-        s=12,
+        s=9,
         linewidths=0,
     )
     figure.colorbar(positions, ax=axis, label="penalty")

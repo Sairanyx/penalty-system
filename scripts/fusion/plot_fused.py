@@ -50,7 +50,7 @@ def _draw_map(axis, rows: list[dict], track: dict, start_line) -> object | None:
             [float(row["x_m"]) for row in rows],
             [float(row["y_m"]) for row in rows],
             c=[float(row["spread_m"] or 0) for row in rows],
-            s=10,
+            s=7,
             cmap="viridis",
             vmax=0.15,
         )
