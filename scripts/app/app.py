@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import zipfile
 
 import cv2
@@ -284,30 +285,68 @@ def stop_recording(folder):
 live_rows = []                # every live position so far
 live_stop = threading.Event()
 live_stop.set()               # nothing running at the start
+live_session = None           # the session live is showing
 
 
-def start_live(name):
-    """Start the live map, from the cameras or from a recording played as if live."""
-    global live_rows, live_stop
-    if not live_stop.is_set():
-        return gr.Timer(active=True)          # already running
+def start_live_thread(session, follow):
+    """Start live in the background for one session."""
+    global live_rows, live_stop, live_session
     live_rows = []
     live_stop = threading.Event()
-    session = None
-    if name:
-        session = name
-    threading.Thread(target=live.run_live, args=(session, live_rows, live_stop), daemon=True).start()
-    return gr.Timer(active=True)
+    live_session = session
+    threading.Thread(target=live.run_live, args=(session, follow, live_rows, live_stop), daemon=True).start()
 
 
-def stop_live():
-    """Stop the live map. The map stays on screen."""
+def start_live_recording(name, notes):
+    """Record a new session and show it live at the same time."""
+    if not live_stop.is_set():
+        return "Live is already running.", gr.Textbox(), gr.Timer(active=True)
+    text, folder = start_recording(name, notes)
+    if not isinstance(folder, str):
+        return text, folder, gr.Timer(active=False)          # already recording
+    start_live_thread(folder, follow=True)
+    return text, folder, gr.Timer(active=True)
+
+
+def play_as_live(name):
+    """Play a finished recording at real speed, as if it was live."""
+    if not name:
+        return "Pick a recording first.", gr.Timer(active=False)
+    if not live_stop.is_set():
+        return "Live is already running.", gr.Timer(active=True)
+    start_live_thread(name, follow=False)
+    return f"Playing {name} as if live. Waiting for the flash in the video ...", gr.Timer(active=True)
+
+
+def save_live_laps():
+    """Save the live lap maps next to the live positions."""
+    if live_session is None:
+        return
+    folder = config.processed_dir() / live_session / "live"
+    folder.mkdir(parents=True, exist_ok=True)
+    picture = live.draw_map(list(live_rows))
+    cv2.imwrite(str(folder / "laps.png"), cv2.cvtColor(picture, cv2.COLOR_RGB2BGR))
+
+
+def stop_live(folder):
+    """Stop live, keep its lap maps, then stop the recording and run the full pipeline."""
     live_stop.set()
-    return gr.Timer(active=False)
+    time.sleep(1)                             # let live finish its last frame
+    save_live_laps()
+    if recording is None:
+        yield "Live stopped. Lap maps saved in live/laps.png.", gr.Timer(active=False)
+        return
+    for text in stop_recording(folder):       # the recording, the flash and the full pipeline
+        yield text, gr.Timer(active=False)
+
+
+def refresh_recordings():
+    """Look again for recordings, for the Live tab."""
+    return gr.Dropdown(choices=list_recordings())
 
 
 def show_live():
-    """The live map and one line with time, lap and mean penalty."""
+    """The live lap maps and one line with time, lap and mean penalty."""
     return live.draw_map(list(live_rows)), live.summary(live_rows)
 
 
@@ -407,13 +446,23 @@ with gr.Blocks(title=NAME) as app:
         zip_button = gr.Button("Download everything as one zip")
         zip_box = gr.File(label="Zip with all results", visible=False)
 
-    with gr.Tab("Live"):
-        live_session = gr.Dropdown(list_recordings(), label="Play a recording as if live (leave empty for the cameras)")
+    with gr.Tab("Live") as live_tab:
+        gr.Markdown("### Record a new session live")
         with gr.Row():
-            live_start = gr.Button("Start live", variant="primary")
-            live_stop_button = gr.Button("Stop live", variant="stop")
-        live_text = gr.Textbox(label="Now")
-        live_map = gr.Image(label="Live map, about 1 picture per second")
+            live_name = gr.Textbox(label="Name, for example demo")
+            live_notes = gr.Textbox(label="Notes, for example 3 laps")
+        with gr.Row():
+            live_record_button = gr.Button("Start live recording", variant="primary")
+            live_stop_button = gr.Button("Stop and run the full pipeline", variant="stop")
+        live_folder = gr.Textbox(label="Session", interactive=False)
+
+        gr.Markdown("### Or play a recording as if live")
+        with gr.Row():
+            live_recorded = gr.Dropdown(list_recordings(), label="Recording")
+            live_play_button = gr.Button("Play as if live")
+
+        live_text = gr.Textbox(label="Now", lines=4)
+        live_map = gr.Image(label="Live lap maps, about 1 picture per second")
         live_timer = gr.Timer(1, active=False)
 
     with gr.Tab("Cameras"):
@@ -434,9 +483,11 @@ with gr.Blocks(title=NAME) as app:
     run_tab.select(refresh_lists, outputs=[session, recorded])          # newest sessions every time a tab opens
     results_tab.select(refresh_lists, outputs=[session, recorded])
 
-    live_start.click(start_live, inputs=live_session, outputs=live_timer)
-    live_stop_button.click(stop_live, outputs=live_timer)
+    live_record_button.click(start_live_recording, inputs=[live_name, live_notes], outputs=[live_text, live_folder, live_timer])
+    live_play_button.click(play_as_live, inputs=live_recorded, outputs=[live_text, live_timer])
+    live_stop_button.click(stop_live, inputs=live_folder, outputs=[live_text, live_timer])
     live_timer.tick(show_live, outputs=[live_map, live_text])
+    live_tab.select(refresh_recordings, outputs=live_recorded)
 
     cameras_button.click(start_cameras, outputs=timer)
     timer.tick(show_cameras, outputs=cameras_box)
