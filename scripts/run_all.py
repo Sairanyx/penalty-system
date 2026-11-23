@@ -18,9 +18,9 @@ from penalty_system.capture import session
 
 PAUSE_SECONDS = 3        # a short wait after each step so people watching can read it
 LINE = "-" * 60
+processing_times = []    # seconds of the steps that are only processing, no waiting for you
 
-
-def run(number, title, command, output, show_text=False):
+def run(number, title, command, output, show_text=False, show_time=True):
     """Run one step: its title, its progress bars, how long it took and where the results are."""
     if number < args.start_step:
         return                                  # skipped, see --from
@@ -31,7 +31,11 @@ def run(number, title, command, output, show_text=False):
     else:
         subprocess.run(command, check=True, stdout=subprocess.DEVNULL)   # hide the script's text, the bars still show
     seconds = time.time() - start
-    print(f"Done in {seconds:.2f} s")
+    if show_time:
+        print(f"Done in {seconds:.2f} s")
+        processing_times.append(seconds)
+    else:
+        print("Done (the recording and flash search times are above, your waiting time is not counted)")
     print(f"Output: {output}")
     print(LINE, flush=True)
     time.sleep(PAUSE_SECONDS)
@@ -55,7 +59,6 @@ print("=" * 60)
 print(f"  Session: {name}")
 print(f"  Results: {results}")
 print("=" * 60)
-start_all = time.time()
 
 # keeps the old results: rename their folder, so this run starts in an empty one
 if results.exists() and args.start_step <= 2 and not args.overwrite:
@@ -66,7 +69,7 @@ if results.exists() and args.start_step <= 2 and not args.overwrite:
 if not args.session:
     run(1, "Recording the 4 cameras and finding the flash",
         ["uv", "run", "python", "scripts/capture/run.py", "--folder", name, "--notes", args.notes, "--yes"],
-        f"{config.raw_dir() / name}/cam1..4.mp4, session.yaml", show_text=True)
+        f"{config.raw_dir() / name}/cam1..4.mp4, session.yaml", show_text=True, show_time=False)
 run(2, "Finding the car in every frame (YOLO)",
     ["uv", "run", "python", "scripts/detection/detect_car.py", "--session", name],
     "detections/cam1..4.csv")
@@ -83,5 +86,5 @@ run(6, "Calculating the penalties",
     ["uv", "run", "python", "scripts/penalties/score_session.py", "--session", name],
     "penalties/penalty.csv, events.csv, score.txt, track_events.png")
 
-print(f"\n\nAll done in {time.time() - start_all:.1f} s. Score:")
+print(f"\n\nAll done. Processing took {sum(processing_times):.1f} s. Score:")
 print(open(results / "penalties" / "score.txt").read())
