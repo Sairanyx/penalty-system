@@ -11,6 +11,7 @@ Old results are never overwritten: they are renamed to <session>_old_<date>_<tim
 
 import argparse
 import subprocess
+import sys
 import time
 
 from penalty_system import config
@@ -18,13 +19,19 @@ from penalty_system.capture import session
 
 PAUSE_SECONDS = 3        # a short wait after each step so people watching can read it
 LINE = "-" * 60
+# tape orange and bold for the step titles, only in a real terminal (the app shows plain text)
+ORANGE = ""
+RESET = ""
+if sys.stdout.isatty():
+    ORANGE = "\033[1;38;2;243;140;92m"     # bold, colour #F38C5C
+    RESET = "\033[0m"
 processing_times = []    # seconds of the steps that are only processing, no waiting for you
 
 def run(number, title, command, output, show_text=False, show_time=True):
     """Run one step: its title, its progress bars, how long it took and where the results are."""
     if number < args.start_step:
         return                                  # skipped, see --from
-    print(f"\n\nStep {number} of 6: {title}", flush=True)
+    print(f"\n\n{ORANGE}Step {number} of 6: {title}{RESET}", flush=True)
     start = time.time()
     if show_text:
         subprocess.run(command, check=True)
@@ -56,7 +63,7 @@ else:
 results = config.processed_dir() / name
 
 print("=" * 60)
-print(f"  Session: {name}")
+print(f"{ORANGE}  Session: {name}{RESET}")
 print(f"  Results: {results}")
 print("=" * 60)
 
