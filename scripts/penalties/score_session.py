@@ -6,6 +6,7 @@ import csv
 from penalty_system import config
 from penalty_system.penalty.plot import plot_penalties
 from penalty_system.penalty.scoring import find_events, score_positions, summarize
+from tqdm import tqdm
 
 PENALTY_FIELDS = (
     "time_ms",
@@ -74,7 +75,7 @@ def main() -> None:
 
     penalties = config.load_config("penalties")
     track = config.load_config("track")
-    scored_rows = score_positions(fused_rows, track, penalties)
+    scored_rows = score_positions(tqdm(fused_rows, desc="  Penalties", unit="row", ncols=70), track, penalties)
     events = find_events(scored_rows, penalties)
     summary = summarize(scored_rows, events)
 

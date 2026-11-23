@@ -8,6 +8,7 @@ import yaml
 
 from penalty_system import config
 from penalty_system.fusion.fuse import CameraObservation, FusedPosition, fuse_positions
+from tqdm import tqdm
 
 CAMERAS = ("cam1", "cam2", "cam3", "cam4")
 STEP_MS = 40
@@ -136,7 +137,7 @@ def main() -> None:
     folder = config.processed_dir() / session
     flash = read_flash(session)
     grids: dict[str, dict[int, dict[str, float]]] = {}
-    for camera in CAMERAS:
+    for camera in tqdm(CAMERAS, desc="  Fusion", unit="camera", ncols=70):
         path = folder / "world" / f"{camera}.csv"
         if camera not in flash:
             print(f"{camera}: no flash time, skipped")

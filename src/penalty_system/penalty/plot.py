@@ -6,6 +6,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 
+from penalty_system import style
+
 
 PENALTY_CMAP = LinearSegmentedColormap.from_list(
     "penalty",
@@ -20,10 +22,10 @@ def _track_lines(track: dict) -> list[tuple[list, str]]:
         for key in ("outside_edge", "track_edge", "infield_edge"):
             points = boundary.get(key)
             if points:
-                lines.append((points, "orange"))
+                lines.append((points, style.TAPE_ORANGE))
     centre = track.get("centre_line") or []
     if centre:
-        lines.append((centre, "grey"))
+        lines.append((centre, style.GREY))
     return lines
 
 
@@ -35,11 +37,12 @@ def plot_penalties(
     session: str,
 ) -> None:
     """Save a track map with positions coloured by penalty and event starts."""
+    style.use_tape_font()
     figure, axis = plt.subplots(figsize=(7, 9))
     for points, color in _track_lines(track):
         xs = [point[0] for point in points] + [points[0][0]]
         ys = [point[1] for point in points] + [points[0][1]]
-        axis.plot(xs, ys, color=color, linewidth=1)
+        axis.plot(xs, ys, color=color, linewidth=1.5)
 
     measured = [row for row in scored_rows if row["penalty"] is not None]
     positions = axis.scatter(
@@ -48,7 +51,7 @@ def plot_penalties(
         c=[row["penalty"] for row in measured],
         cmap=PENALTY_CMAP,
         norm=Normalize(vmin=0, vmax=100),
-        s=7,
+        s=9,
         linewidths=0,
     )
     figure.colorbar(positions, ax=axis, label="penalty")
