@@ -9,8 +9,10 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from penalty_system import config
+from penalty_system import config, style
 from tqdm import tqdm
+
+SPREAD_LABEL = "Camera spread (m)\nhow far apart the cameras saw the car, lower = they agree more"
 
 
 def _track_lines(track: dict) -> list[tuple[list, str]]:
@@ -21,12 +23,12 @@ def _track_lines(track: dict) -> list[tuple[list, str]]:
             for key in ("outside_edge", "track_edge", "infield_edge"):
                 points = boundary.get(key)
                 if points:
-                    lines.append((points, "orange"))
+                    lines.append((points, style.TAPE_ORANGE))
         elif boundary:
-            lines.append((boundary, "orange"))
+            lines.append((boundary, style.TAPE_ORANGE))
     centre = track.get("centre_line") or []
     if centre:
-        lines.append((centre, "grey"))
+        lines.append((centre, style.GREY))
     return lines
 
 
@@ -34,12 +36,12 @@ def _draw_map(axis, rows: list[dict], track: dict, start_line) -> object | None:
     for points, color in _track_lines(track):
         xs = [point[0] for point in points] + [points[0][0]]
         ys = [point[1] for point in points] + [points[0][1]]
-        axis.plot(xs, ys, color=color, linewidth=1)
+        axis.plot(xs, ys, color=color, linewidth=1.5)
 
     axis.plot(
         [start_line[0][0], start_line[1][0]],
         [start_line[0][1], start_line[1][1]],
-        color="black",
+        color=style.DARK,
         linewidth=3,
     )
     dots = None
@@ -48,7 +50,7 @@ def _draw_map(axis, rows: list[dict], track: dict, start_line) -> object | None:
             [float(row["x_m"]) for row in rows],
             [float(row["y_m"]) for row in rows],
             c=[float(row["spread_m"] or 0) for row in rows],
-            s=4,
+            s=10,
             cmap="viridis",
             vmax=0.15,
         )
@@ -67,6 +69,7 @@ def _lap_title(lap: int, final_lap: int) -> str:
 
 
 def main() -> None:
+    style.use_tape_font()
     parser = argparse.ArgumentParser()
     parser.add_argument("--session", required=True, help="session folder name")
     session = parser.parse_args().session
@@ -85,7 +88,7 @@ def main() -> None:
     axis.set_title(f"Fused positions on track, {session}")
     output = folder / "fused_check.png"
     if dots is not None:
-        figure.colorbar(dots, label="spread_m")
+        figure.colorbar(dots, label=SPREAD_LABEL)
     figure.savefig(output, dpi=110, bbox_inches="tight")
     plt.close(figure)
     print(f"{len(rows)} measured rows, saved to {output}")
@@ -100,9 +103,9 @@ def main() -> None:
         lap_folder.mkdir(parents=True, exist_ok=True)
         figure, axis = plt.subplots(figsize=(7, 9))
         dots = _draw_map(axis, lap_rows, track, start_line)
-        axis.set_title(f"{_lap_title(lap, final_lap)}, {session}")
+        axis.set_title(f"{_lap_title(lap, final_lap)}, fused positions, {session}")
         if dots is not None:
-            figure.colorbar(dots, label="spread_m")
+            figure.colorbar(dots, label=SPREAD_LABEL)
         output = lap_folder / "fused_check.png"
         figure.savefig(output, dpi=110, bbox_inches="tight")
         plt.close(figure)
@@ -136,8 +139,9 @@ def main() -> None:
     for axis in list(axes.flat)[len(laps) :]:
         axis.set_visible(False)
     if shared_dots is not None:
-        figure.colorbar(shared_dots, ax=all_lap_axes, label="spread_m", shrink=0.8)
+        figure.colorbar(shared_dots, ax=all_lap_axes, label=SPREAD_LABEL, shrink=0.8)
     output = folder / "fused_laps.png"
+    figure.suptitle(f"All laps side by side, fused positions, {session}", fontsize=20, fontweight="bold", color=style.DARK)
     figure.savefig(output, dpi=130, bbox_inches="tight")
     plt.close(figure)
     print(f"saved all lap maps to {output}")

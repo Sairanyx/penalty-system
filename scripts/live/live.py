@@ -22,7 +22,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from ultralytics import YOLO
 
-from penalty_system import config
+from penalty_system import config, style
 from penalty_system.calibration.geometry import Camera
 from penalty_system.fusion.fuse import fuse_positions
 from penalty_system.penalty.plot import PENALTY_CMAP
@@ -32,6 +32,7 @@ sys.path.insert(0, str(config.PROJECT_ROOT))    # so the scripts folder can be i
 from scripts.fusion.fuse_session import add_laps
 
 CAMERAS = ["cam1", "cam2", "cam3", "cam4"]
+
 MIN_CONFIDENCE = 0.6                       # the car is about 0.9, a shoe next to the track got 0.54
 
 latest = {}                                # camera -> newest frame
@@ -171,6 +172,7 @@ def draw_map(rows):
     start_line = config.load_config("laps")["start_line"]
     add_laps(rows, start_line)                          # count the laps so far
 
+    style.use_tape_font()
     figure, axis = plt.subplots(figsize=(6, 7.5))
     for part in ["outer_boundary", "inner_boundary"]:
         for edge in track[part]:
@@ -180,14 +182,14 @@ def draw_map(rows):
             for point in points:
                 xs.append(point[0])
                 ys.append(point[1])
-            axis.plot(xs, ys, color="orange", linewidth=1)
+            axis.plot(xs, ys, color=style.TAPE_ORANGE, linewidth=1.5)
     xs = []
     ys = []
     for point in track["centre_line"] + [track["centre_line"][0]]:
         xs.append(point[0])
         ys.append(point[1])
-    axis.plot(xs, ys, color="grey", linewidth=1)
-    axis.plot([start_line[0][0], start_line[1][0]], [start_line[0][1], start_line[1][1]], color="black", linewidth=3)
+    axis.plot(xs, ys, color=style.GREY, linewidth=1.5)
+    axis.plot([start_line[0][0], start_line[1][0]], [start_line[0][1], start_line[1][1]], color=style.DARK, linewidth=3)
 
     xs = []
     ys = []
@@ -197,9 +199,9 @@ def draw_map(rows):
             xs.append(row["x_m"])
             ys.append(row["y_m"])
             colours.append(row["penalty"])
-    axis.scatter(xs, ys, c=colours, cmap=PENALTY_CMAP, vmin=0, vmax=100, s=10)
+    axis.scatter(xs, ys, c=colours, cmap=PENALTY_CMAP, vmin=0, vmax=100, s=16)
     if len(xs) > 0:
-        axis.scatter([xs[-1]], [ys[-1]], s=150, facecolors="none", edgecolors="blue", linewidths=2)   # the car now
+        axis.scatter([xs[-1]], [ys[-1]], s=150, facecolors="none", edgecolors=style.DARK, linewidths=2)   # the car now
 
     axis.set_aspect("equal")
     axis.set_title(summary(rows))
