@@ -24,6 +24,7 @@ import logging
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
@@ -77,13 +78,21 @@ def collect_frames(cfg, sdir, cams, args):
         manual_cams, interactive, preset = list(cams), True, dict(saved)
     else:
         print(f"  Searching the flash in {len(cams)} videos...")
+        search_start = time.time()
         sure, cands = pipeline.detect_flash(cfg, sdir, args.window, args.mode)
+        print()
+        print(f"  Flash search took {time.time() - search_start:.1f} s\n")
         picked.update(sure)
         for c in cams:
             if c in sure:
                 print(f"  {c}: flash at frame {sure[c]}")
         for c in cams:
             if c in sure:
+                continue
+            frame = pipeline.pick_by_time(sdir, sure, cands, c)
+            if frame is not None:
+                picked[c] = frame
+                print(f"  {c}: flash at frame {frame} (was unsure, picked by time: it matches the other cameras)")
                 continue
             interactive = True
             kind, fr = ask_unsure(c, cands.get(c, []))
@@ -106,13 +115,17 @@ def collect_frames(cfg, sdir, cams, args):
 
 
 def print_sync(sync):
+    """How close together the cameras saw the flash, measured with the laptop clock."""
     if sync is None:
-        print("  Sync check: not available (no ffmpeg_start in session.yaml)")
+        print("\n  Sync check: not available for imported videos")
         return
-    offs = ", ".join(f"{c} {v:+.0f}ms" for c, v in sorted(sync["offsets_ms"].items()))
-    print(f"  Sync check: spread {sync['spread_ms']:.0f} ms  ({offs})")
-    if not sync["ok"]:
-        print("  WARNING: cameras disagree on the flash time - one of the frames is probably wrong")
+    print(f"\n  Sync check: the cameras saw the flash within {sync['spread_ms']:.0f} ms of each other")
+    for cam in sorted(sync["offsets_ms"]):
+        print(f"    {cam}  {sync['offsets_ms'][cam]:+.0f} ms")
+    if sync["ok"]:
+        print("  OK")
+    else:
+        print("  WARNING: one camera is far off, its flash frame is probably wrong")
 
 
 def play(name):
@@ -199,9 +212,12 @@ def main() -> int:
             return 1
 
     # 3. sanity check + verify
+    last_checked = None
     while True:
-        sync = pipeline.check_sync(sdir, frames)
-        print_sync(sync)
+        if frames != last_checked:                 # only check again when the flash frames changed
+            sync = pipeline.check_sync(sdir, frames)
+            print_sync(sync)
+            last_checked = dict(frames)
         if args.yes and not interactive and (sync is None or sync["ok"]):
             break
         decision = manual.verify_flash(sdir, frames)
@@ -223,11 +239,10 @@ def main() -> int:
 
     # 4. save
     ff = pipeline.save_flash(sdir, frames)
-    print(f"  Saved to {sdir / 'session.yaml'}: {ff}")
+    print(f"\n  Saved to {sdir / 'session.yaml'}: {ff}")
 
     # 5. cut frames, only when asked for
     if not args.extract:
-        print(f"  Next: uv run python scripts/detection/detect_car.py --session {name}")
         return 0
     return do_extract(cfg, sdir, args)
 

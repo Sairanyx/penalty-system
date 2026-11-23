@@ -21,7 +21,8 @@ def _scores(video_path, window_s: float, mode: str, rise: int, bright_level: int
         fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
         limit = int(window_s * fps)
         line = int(str(video_path.stem)[-1]) - 1        # cam1 -> line 0, cam2 -> line 1 ...
-        bar = tqdm(total=limit, desc=f"  Flash {video_path.stem}", unit="frame", position=line, ncols=70)
+        frames_in_video = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        bar = tqdm(total=min(limit, frames_in_video), desc=f"  Flash {video_path.stem}", unit="frame", position=line, ncols=70)
         hist, scores, times = [], [], []
         idx = 0
         while idx < limit:
