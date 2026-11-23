@@ -25,11 +25,72 @@ import numpy as np
 
 from penalty_system import config
 from penalty_system.capture import session as session_names
+from penalty_system.capture.manual import _text      # text on a dark box, the same as the flash window
 
 sys.path.insert(0, str(config.PROJECT_ROOT))    # so the scripts folder can be imported
 from scripts.live import live
 
 CAMERAS = ["cam1", "cam2", "cam3", "cam4"]
+
+
+# ---------- the look ----------
+
+NAME = "TAPE"                # the name of the system
+LOGO = config.PROJECT_ROOT / "assets" / "logo" / "tape_logo_dark_transparent.png"
+ICON = config.PROJECT_ROOT / "assets" / "logo" / "tape_icon.png"
+
+# Rajdhani everywhere, the text boxes stay in a fixed width font so the progress bars line up
+CSS = """
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap');
+.gradio-container, .gradio-container * { font-family: 'Rajdhani', sans-serif !important; }
+.gradio-container { font-weight: 500; font-size: 17px; }
+h1, h2, h3, button { font-weight: 700 !important; letter-spacing: 0.5px; }
+textarea { font-family: 'JetBrains Mono', monospace !important; font-size: 14px !important; }
+"""
+
+# the colours of the track itself, measured from a camera picture
+BACKGROUND = "#2B2C2C"       # a darker shade of the grey mats
+PANEL = "#444544"            # the dark mats
+BORDER = "#646868"           # the grey mats
+TEXT = "#FFFFFF"             # white
+MUTED = "#DBDFD7"            # the white centre line, for labels
+ORANGE = "#F38C5C"           # the orange tape, for buttons and titles
+
+
+def make_theme():
+    """The track's colours for the whole app: grey mats, white line, orange tape.
+    Every colour is set for light and dark mode, so it looks the same whatever the browser prefers."""
+    colours = {
+        "body_background_fill": BACKGROUND,
+        "body_text_color": TEXT,
+        "body_text_color_subdued": MUTED,
+        "background_fill_primary": PANEL,
+        "background_fill_secondary": BACKGROUND,
+        "block_background_fill": PANEL,
+        "block_border_color": BORDER,
+        "block_label_background_fill": PANEL,
+        "block_label_text_color": MUTED,
+        "block_title_text_color": MUTED,
+        "border_color_primary": BORDER,
+        "input_background_fill": BACKGROUND,
+        "button_primary_background_fill": ORANGE,
+        "button_primary_background_fill_hover": "#F7A27B",
+        "button_primary_text_color": BACKGROUND,
+        "button_secondary_background_fill": BORDER,
+        "button_secondary_text_color": TEXT,
+        "button_cancel_background_fill": "#E4572E",
+        "button_cancel_text_color": TEXT,
+        "color_accent": ORANGE,
+        "color_accent_soft": BORDER,
+    }
+    theme = gr.themes.Base(primary_hue="orange", font=gr.themes.GoogleFont("Rajdhani"))
+    settings = {}
+    for name in colours:
+        if hasattr(theme, name):
+            settings[name] = colours[name]
+        if hasattr(theme, name + "_dark"):          # not every colour has a dark mode version
+            settings[name + "_dark"] = colours[name]
+    return theme.set(**settings)
 
 
 # ---------- Results ----------
@@ -38,6 +99,8 @@ def list_sessions():
     """All sessions that have results, newest first."""
     sessions = []
     for folder in config.processed_dir().iterdir():
+        if "_old_" in folder.name:
+            continue                       # old results kept by run_all.py, not shown
         score_file = folder / "penalties" / "score.txt"
         if score_file.exists():
             sessions.append(folder.name)
@@ -84,6 +147,11 @@ def make_zip(name):
     return zip_path
 
 
+def show_zip(name):
+    """Make the zip and show its download box."""
+    return gr.File(value=make_zip(name), visible=True)
+
+
 def show_session(name):
     """The pictures, score, events, laps and downloads of one session."""
     folder = config.processed_dir() / name
@@ -100,7 +168,6 @@ def show_session(name):
     events = rows[1:]
 
     downloads = [                          # the download box needs plain text paths, so str()
-        make_zip(name),
         str(folder / "fused.csv"),
         str(folder / "penalties" / "penalty.csv"),
         str(folder / "penalties" / "events.csv"),
@@ -116,7 +183,9 @@ def show_session(name):
     lap_choice = gr.Dropdown(choices=laps, value=first_lap)
     events_table = gr.Dataframe(value=events, headers=events_header)
 
-    return path_picture, penalty_picture, laps_picture, lap_choice, score, events_table, downloads
+    lap_picture = show_lap(name, first_lap)
+
+    return path_picture, penalty_picture, laps_picture, lap_choice, lap_picture, score, events_table, downloads
 
 
 def show_lap(name, lap):
@@ -283,7 +352,7 @@ def show_cameras():
             tile = cv2.resize(latest[cam], (640, 360))
         else:
             tile = np.zeros((360, 640, 3), np.uint8)          # black until the camera answers
-        cv2.putText(tile, cam, (15, 35), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 255), 2)
+        _text(tile, cam, 16, 34, size=0.8)
         tiles.append(tile)
 
     top = np.hstack([tiles[0], tiles[1]])
@@ -294,10 +363,10 @@ def show_cameras():
 
 # ---------- the page ----------
 
-with gr.Blocks(title="Penalty system") as app:
-    gr.Markdown("# Penalty system")
+with gr.Blocks(title=NAME) as app:
+    gr.HTML(f'<img src="/gradio_api/file={LOGO}" alt="{NAME}" style="height:80px">')
 
-    with gr.Tab("Run"):
+    with gr.Tab("Run") as run_tab:
         gr.Markdown("### Record a new session")
         with gr.Row():
             new_name = gr.Textbox(label="Name, for example demo")
@@ -316,7 +385,7 @@ with gr.Blocks(title="Penalty system") as app:
 
         progress = gr.Textbox(label="Progress", lines=18)
 
-    with gr.Tab("Results"):
+    with gr.Tab("Results") as results_tab:
         with gr.Row():
             session = gr.Dropdown(list_sessions(), label="Session")
             refresh = gr.Button("Refresh list")
@@ -335,6 +404,8 @@ with gr.Blocks(title="Penalty system") as app:
             events_box = gr.Dataframe(label="Events, every time the car touched the tape")
 
         downloads_box = gr.File(label="Downloads", file_count="multiple")
+        zip_button = gr.Button("Download everything as one zip")
+        zip_box = gr.File(label="Zip with all results", visible=False)
 
     with gr.Tab("Live"):
         live_session = gr.Dropdown(list_recordings(), label="Play a recording as if live (leave empty for the cameras)")
@@ -356,9 +427,12 @@ with gr.Blocks(title="Penalty system") as app:
     run_button.click(run_pipeline, inputs=[recorded, start_step, overwrite], outputs=progress)
 
     session.change(show_session, inputs=session,
-                   outputs=[path_box, penalty_box, laps_box, lap, score_box, events_box, downloads_box])
-    lap.change(show_lap, inputs=[session, lap], outputs=lap_box)
+                   outputs=[path_box, penalty_box, laps_box, lap, lap_box, score_box, events_box, downloads_box])
+    lap.input(show_lap, inputs=[session, lap], outputs=lap_box)          # only when you pick a lap yourself
     refresh.click(refresh_lists, outputs=[session, recorded])
+    zip_button.click(show_zip, inputs=session, outputs=zip_box)
+    run_tab.select(refresh_lists, outputs=[session, recorded])          # newest sessions every time a tab opens
+    results_tab.select(refresh_lists, outputs=[session, recorded])
 
     live_start.click(start_live, inputs=live_session, outputs=live_timer)
     live_stop_button.click(stop_live, outputs=live_timer)
@@ -368,4 +442,5 @@ with gr.Blocks(title="Penalty system") as app:
     timer.tick(show_cameras, outputs=cameras_box)
 
 
-app.launch(allowed_paths=[str(config.processed_dir()), tempfile.gettempdir()])
+app.launch(theme=make_theme(), css=CSS, favicon_path=str(ICON),
+           allowed_paths=[str(config.processed_dir()), tempfile.gettempdir(), str(config.PROJECT_ROOT / "assets")])
