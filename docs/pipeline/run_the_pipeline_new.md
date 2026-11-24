@@ -23,7 +23,7 @@ flowchart TB
         DET --> WORLD["<b>4. Pixels to metres</b><br/>OpenCV, NumPy, calibration<br/>→ world/camN.csv, metres"]
         WORLD --> FUSE["<b>5. Fuse cameras</b><br/>40 ms grid, majority vote, laps<br/>Matplotlib for the picture<br/>→ fused.csv, fused_check.png"]
         FUSE --> PEN["<b>6. Penalties</b><br/>Shapely, Matplotlib<br/>→ penalty.csv, events.csv,<br/>score.txt, track_events.png"]
-        LIVE["<b>Live, while recording</b><br/>every 2nd frame, own flash<br/>steps 3 to 6 right away<br/>→ live lap maps, live/positions.csv"]
+        LIVE["<b>Live, while recording</b><br/>every 2nd frame, own flash<br/>steps 3 to 6 right away<br/>→ live lap maps, live/positions_live.csv"]
         REC --> LIVE
     end
 

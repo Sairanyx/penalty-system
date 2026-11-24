@@ -64,6 +64,8 @@ def run_editor(sdir, cams, start, preset, cand_frames, active=None):
                                 candidates=cand_frames, active=active)
         if res is not None:
             return res
+        if not sys.stdin.isatty():             # started from the app: closing the window means abort
+            return None
         if input("Editor cancelled. [r] retry / [q] abort: ").strip().lower() != "r":
             return None
 
@@ -95,6 +97,10 @@ def collect_frames(cfg, sdir, cams, args):
                 print(f"  {c}: flash at frame {frame} (was unsure, picked by time: it matches the other cameras)")
                 continue
             interactive = True
+            if not sys.stdin.isatty():         # started from the app: no terminal to type in, so open the window
+                print(f"  {c}: flash unsure, opening the window to pick it")
+                manual_cams.append(c)
+                continue
             kind, fr = ask_unsure(c, cands.get(c, []))
             if kind == "pick":
                 picked[c] = fr

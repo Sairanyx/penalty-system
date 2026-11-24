@@ -7,7 +7,8 @@ Live map: the car path and its penalties, one map per lap, drawn while the car d
 Live reads the same video files as the normal pipeline, every 2nd frame, made smaller.
 It finds the flash in every camera itself, then counts time from the flash, like the normal pipeline.
 When the car crosses the start line, the finished lap stays and a new map starts beside it.
-Saved in data/processed/<session>/live/: positions.csv (every position) and laps.png (the lap maps).
+Saved in data/processed/<session>/live/: positions_live.csv (every position), laps.png (the laps side by side),
+all_laps.png (every lap on one map) and laps/lap_N.png (one picture per lap).
 Press q in the window to stop. The exact results still come from run_all.py afterwards.
 """
 
@@ -217,7 +218,7 @@ def run_live(session, follow, rows, stop):
 
     out_folder = config.processed_dir() / session / "live"
     out_folder.mkdir(parents=True, exist_ok=True)
-    out = open(out_folder / "positions.csv", "w", newline="")
+    out = open(out_folder / "positions_live.csv", "w", newline="")
     writer = csv.writer(out)
     writer.writerow(["time_ms", "x_m", "y_m", "cameras", "level", "penalty", "lap"])
 
@@ -225,7 +226,8 @@ def run_live(session, follow, rows, stop):
     while not stop.is_set():
         wait_for_frame(k, stop)
         if all_cameras_done(k):
-            break                             # the recording is over
+            save_pictures(rows, session)      # the recording is over, keep the maps
+            break
         pictures = {}
         for cam in CAMERAS:
             if cam in frames and k in frames[cam]:
@@ -280,53 +282,107 @@ def draw_track(axis, track, start_line):
     axis.set_aspect("equal")
 
 
-def draw_map(rows):
-    """One map per lap side by side, the newest one still growing. Returns an RGB picture."""
-    style.use_tape_font()
-    track = config.load_config("track")
-    start_line = config.load_config("laps")["start_line"]
-
-    # the rows of every lap, lap 0 is the part before the car first crosses the start line
+def rows_per_lap(rows):
+    """The rows with a position, grouped by lap. Lap 0 is before the car first crosses the start line."""
     laps = {}
     for row in rows:
         if row["penalty"] is not None:
             if row["lap"] not in laps:
                 laps[row["lap"]] = []
             laps[row["lap"]].append(row)
-    lap_numbers = sorted(laps)
-    if len(lap_numbers) == 0:
-        lap_numbers = [0]                     # nothing seen yet: show an empty track
-        laps[0] = []
+    return laps
 
-    figure, axes = plt.subplots(1, len(lap_numbers), figsize=(4.2 * len(lap_numbers), 5.4), squeeze=False)
-    for i, lap in enumerate(lap_numbers):
+
+def mean_penalty(rows):
+    """The mean penalty of some rows that all have a position."""
+    total = 0.0
+    for row in rows:
+        total = total + row["penalty"]
+    return total / len(rows)
+
+
+def lap_title(lap, lap_rows):
+    """The title above one lap map."""
+    if len(lap_rows) == 0:
+        return "Waiting for the flash"
+    if lap == 0:
+        return f"Before the start line   mean penalty {mean_penalty(lap_rows):.1f}"
+    return f"Lap {lap}   mean penalty {mean_penalty(lap_rows):.1f}"
+
+
+def draw_panels(panels, title, car=None):
+    """Track maps side by side. panels is a list of (title, rows), one map each.
+    car is the newest row, drawn as a ring on the last map. Returns an RGB picture."""
+    style.use_tape_font()
+    track = config.load_config("track")
+    start_line = config.load_config("laps")["start_line"]
+
+    figure, axes = plt.subplots(1, len(panels), figsize=(4.2 * len(panels), 5.4), squeeze=False,
+                                sharex=True, sharey=True)          # every map the same scale
+    for i in range(len(panels)):
+        panel_title, panel_rows = panels[i]
         axis = axes[0][i]
         draw_track(axis, track, start_line)
         xs = []
         ys = []
         colours = []
-        total = 0.0
-        for row in laps[lap]:
+        for row in panel_rows:
             xs.append(row["x_m"])
             ys.append(row["y_m"])
             colours.append(row["penalty"])
-            total = total + row["penalty"]
-        axis.scatter(xs, ys, c=colours, cmap=PENALTY_CMAP, vmin=0, vmax=100, s=12)
-        if len(xs) == 0:
-            axis.set_title("Waiting for the flash")
-        elif lap == 0:
-            axis.set_title("Before the start line")
-        else:
-            axis.set_title(f"Lap {lap}   mean penalty {total / len(xs):.1f}")
-    if len(rows) > 0 and rows[-1]["penalty"] is not None:
-        axes[0][-1].scatter([rows[-1]["x_m"]], [rows[-1]["y_m"]], s=150, facecolors="none",
+        axis.scatter(xs, ys, c=colours, cmap=PENALTY_CMAP, vmin=0, vmax=100, s=7, linewidths=0)
+        axis.set_title(panel_title)
+    if car is not None:
+        axes[0][-1].scatter([car["x_m"]], [car["y_m"]], s=150, facecolors="none",
                             edgecolors=style.DARK, linewidths=2)           # the car now
 
-    figure.suptitle(summary(rows), fontsize=16, fontweight="bold", color=style.DARK)
+    figure.suptitle(title, fontsize=16, fontweight="bold", color=style.DARK)
     figure.canvas.draw()
     picture = np.asarray(figure.canvas.buffer_rgba())[:, :, :3].copy()
     plt.close(figure)
     return picture
+
+
+def draw_map(rows):
+    """One map per lap side by side, the newest one still growing. Returns an RGB picture."""
+    laps = rows_per_lap(rows)
+    panels = []
+    for lap in sorted(laps):
+        panels.append((lap_title(lap, laps[lap]), laps[lap]))
+    if len(panels) == 0:
+        panels.append(("Waiting for the flash", []))      # nothing seen yet: show an empty track
+    car = None
+    if len(rows) > 0 and rows[-1]["penalty"] is not None:
+        car = rows[-1]
+    return draw_panels(panels, summary(rows), car)
+
+
+def save_pictures(rows, session):
+    """Save the live maps in data/processed/<session>/live/:
+        laps.png          every lap side by side, like on the screen
+        all_laps.png      every lap on one map
+        laps/lap_N.png    one picture per lap
+    Returns the live folder."""
+    folder = config.processed_dir() / session / "live"
+    lap_folder = folder / "laps"
+    lap_folder.mkdir(parents=True, exist_ok=True)
+    for old in lap_folder.glob("lap_*.png"):              # pictures from an earlier live run of this session
+        old.unlink()
+
+    plt.imsave(folder / "laps.png", draw_map(rows))
+
+    laps = rows_per_lap(rows)
+    every_row = []
+    for lap in sorted(laps):
+        every_row = every_row + laps[lap]
+        picture = draw_panels([(lap_title(lap, laps[lap]), laps[lap])], session)
+        plt.imsave(lap_folder / f"lap_{lap}.png", picture)
+
+    all_title = "Waiting for the flash"
+    if len(every_row) > 0:
+        all_title = f"All laps   mean penalty {mean_penalty(every_row):.1f}"
+    plt.imsave(folder / "all_laps.png", draw_panels([(all_title, every_row)], session))
+    return folder
 
 
 def main():
@@ -355,12 +411,10 @@ def main():
             stop.set()
 
     time.sleep(0.5)
-    picture = draw_map(list(rows))
-    out = config.processed_dir() / session / "live" / "laps.png"
-    cv2.imwrite(str(out), cv2.cvtColor(picture, cv2.COLOR_RGB2BGR))
+    folder = save_pictures(list(rows), session)
     cv2.destroyAllWindows()
     print("Stopped. " + summary(rows))
-    print(f"Saved {out.parent / 'positions.csv'} and {out}")
+    print(f"Saved positions_live.csv, laps.png, all_laps.png and laps/ in {folder}")
 
 
 if __name__ == "__main__":

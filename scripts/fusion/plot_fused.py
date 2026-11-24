@@ -51,6 +51,7 @@ def _draw_map(axis, rows: list[dict], track: dict, start_line) -> object | None:
             [float(row["y_m"]) for row in rows],
             c=[float(row["spread_m"] or 0) for row in rows],
             s=7,
+            linewidths=0,                  # no outline, so the dots are as thin as the penalty ones
             cmap="viridis",
             vmax=0.15,
         )
@@ -141,7 +142,8 @@ def main() -> None:
     if shared_dots is not None:
         figure.colorbar(shared_dots, ax=all_lap_axes, label=SPREAD_LABEL, shrink=0.8)
     output = folder / "fused_laps.png"
-    figure.suptitle(f"All laps side by side, fused positions, {session}", fontsize=20, fontweight="bold", color=style.DARK)
+    figure.suptitle(f"All laps side by side, fused positions, {session}", fontsize=20, fontweight="bold",
+                    color=style.DARK, y=0.96, va="bottom")       # above the lap titles, not on them
     figure.savefig(output, dpi=130, bbox_inches="tight")
     plt.close(figure)
     print(f"saved all lap maps to {output}")

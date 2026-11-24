@@ -71,7 +71,13 @@ print("=" * 60)
 if results.exists() and args.start_step <= 2 and not args.overwrite:
     old = results.parent / f"{name}_old_{time.strftime('%Y-%m-%d_%H%M')}"
     results.rename(old)
-    print(f"  Old results kept in: {old}")
+    if (old / "live").exists():                     # the live maps belong to this recording, keep them with it
+        results.mkdir(parents=True)
+        (old / "live").rename(results / "live")
+    if len(list(old.iterdir())) == 0:               # only live was there, nothing old to keep
+        old.rmdir()
+    else:
+        print(f"  Old results kept in: {old}")
 
 if not args.session:
     run(1, "Recording the 4 cameras and finding the flash",
