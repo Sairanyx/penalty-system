@@ -20,9 +20,9 @@
 
 **1. Record:** ffmpeg saves all 4 cameras at once, full quality, no re-encoding.
 
-**2. Flash sync:** lights off and on at the start. OpenCV finds that frame in every camera. Time is then counted from the flash, because the cameras start at different moments.
+**2. Flash sync:** lights off and on at the start. OpenCV finds that frame in every camera. Time is then counted from the flash, because the cameras start at different moments. When a camera sees two light jumps, it takes the one that happened at the same moment as in the other cameras.
 
-**3. Detect:** YOLO finds the car in every frame on the GPU. Gives the car centre in pixels.
+**3. Detect:** YOLO finds the car in every frame from the flash on, on the GPU, 4 cameras at the same time, 16 frames at once. Gives the car centre in pixels.
 
 **4. Pixels to metres:** with the calibration, a line from the camera through the pixel to the car height. Same floor coordinates for all cameras.
 
@@ -41,20 +41,17 @@
 
 Outputs: penalty every 40 ms, a list of tape touches, a score, a coloured map.
 
+## Running it
+
+**One command:** `run_all.py` runs steps 1 to 6 in a row, with progress bars and the time of every step.
+
+**App:** buttons to record, run, see the results and download them, and to watch the cameras.
+
+**Live:** while recording, live reads every 2nd frame of the videos being written, finds the flash itself and runs steps 3 to 6 right away. One map per lap pops up a few seconds behind the car. After Stop the normal pipeline runs for the exact results.
+
 ## Next
 
-- Never overwrite results, checkpoints
-- A picture and score per lap
-- Detection 3 times faster, then live
-- Proof: Not sure
-- gradio app to show nicely
+- A score and a penalty map per lap
 - Cloud storage like S3 or Cloudflare R2, so the whole team can upload, download and sync sessions
-- All in one command: record, flash, detect, fuse and penalties in one go
-- Clear terminal output: which step starts, how long it took, what it saved
-
-  ```
-  [1/6] Record ........ done  62 s   data/raw/2026-11-17_s01_demo/
-  [2/6] Flash ......... done  25 s   cam1 307, cam2 306, cam3 303, cam4 296
-  [3/6] Detect ........ done  70 s   1718 / 1810 / 1858 / 1701 detections
-  ...
-  ```
+- Proof of accuracy: the car on known floor spots, and a person counting tape touches
+- The physical track: numbered pieces and how to rebuild it

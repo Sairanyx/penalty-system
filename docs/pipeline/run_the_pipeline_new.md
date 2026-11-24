@@ -23,6 +23,8 @@ flowchart TB
         DET --> WORLD["<b>4. Pixels to metres</b><br/>OpenCV, NumPy, calibration<br/>→ world/camN.csv, metres"]
         WORLD --> FUSE["<b>5. Fuse cameras</b><br/>40 ms grid, majority vote, laps<br/>Matplotlib for the picture<br/>→ fused.csv, fused_check.png"]
         FUSE --> PEN["<b>6. Penalties</b><br/>Shapely, Matplotlib<br/>→ penalty.csv, events.csv,<br/>score.txt, track_events.png"]
+        LIVE["<b>Live, while recording</b><br/>every 2nd frame, own flash<br/>steps 3 to 6 right away<br/>→ live lap maps, live/positions.csv"]
+        REC --> LIVE
     end
 
     TRAIN --> DET
@@ -32,7 +34,18 @@ flowchart TB
 
 ## Commands
 
-Use the session name `run.py` prints, here `2026-11-17_s01_demo`.
+The easy way, everything in one go:
+
+| What | Command |
+|---|---|
+| The app: record, live, results | `uv run python scripts/app/app.py`, then open http://127.0.0.1:7860 |
+| Record and run all steps | `uv run python scripts/run_all.py --name demo --notes "3 laps"` |
+| All steps on a recorded session | `uv run python scripts/run_all.py --session 2026-11-17_s01_demo` (add `--from 4` to redo only steps 4 to 6) |
+| Live lap maps from a recording | `uv run python scripts/live/live.py --session 2026-11-17_s01_demo` |
+
+Old results are never overwritten, they are kept as `<session>_old_<date>_<time>`.
+
+Step by step, use the session name `run.py` prints, here `2026-11-17_s01_demo`.
 
 | Step | Command | Output |
 |---|---|---|
