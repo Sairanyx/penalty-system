@@ -226,6 +226,17 @@ Three ways the penalty can train a car:
 >
 > The missing piece: to learn from recordings, we also need what the driver did, the steering and the throttle, recorded with the same flash time. Without it we can only score runs, not teach from them. The empty `telemetry` package, now in `history/src/telemetry/`, was meant for it.
 
+### With the RL class cars
+
+The RL class cars have a camera and a Jetson and run a model trained in the DonkeySim simulator (SAC). They have no way to measure how well that model drives on the real track. TAPE can give them that.
+
+- **Score real runs:** penalty per lap, tape touches, lap times and the path, for every run. This is the check of how well the simulator transfers to the real car.
+- **Synced logs:** our positions and penalties joined with the car's steering and throttle (its `log.csv`, written when `POLICY_DEBUG` is on) by Unix time. Needs the car and the laptop on the same clock (NTP), or a steering twitch at the start that the cameras see.
+- **Episodes on the real track:** cut at every lap and every crash, one CSV per episode with state, reward and a done flag. Built after the run from the full pipeline, no live needed.
+- **Later:** a live stop signal when the car leaves the track, more than one car, and docs so the class can run it alone.
+
+> Opinion: this is the best way to continue the project, as part time work for credits (17 credits is about 460 hours). Start from their problem: their models are trained in the simulator and nothing measures them on the real track.
+
 ## 9. Useful beyond RL
 
 - **Driver score:** compare drivers and runs, a leaderboard.

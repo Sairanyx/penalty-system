@@ -88,6 +88,7 @@ Rehearse the full demo twice in the lab, from turning on the cameras to the fina
 
 - Results and accuracy numbers.
 - Next steps.
+- Future work: use TAPE with the RL class cars. Score their simulator-trained models on the real track, and join our positions and penalties with the car's steering and throttle into episode files for learning from real runs.
 - Questions.
 
 ## Report
