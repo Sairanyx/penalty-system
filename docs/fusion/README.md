@@ -1,48 +1,87 @@
 # Fusion
 
-Fusion combines camera detections into one car position for each point on a shared 40 ms timeline. It also assigns lap numbers from the configured start line and creates whole-session and per-lap outputs.
+Fusion turns camera detections into one shared path for a recorded car session. It aligns camera timings, combines their world positions, assigns laps from the configured start line, and creates CSV files and plots that can be checked by the team.
 
 ## How to run it
 
-After preparing camera world-coordinate CSVs for a session, run:
+Run these commands from the repository root after the session's camera detections have been converted to world positions:
 
 ```bash
 uv run python scripts/fusion/fuse_session.py --session <session-name>
 uv run python scripts/fusion/plot_fused.py --session <session-name>
 ```
 
-The session name is the folder name under `data/processed/`. `DATA_DIR` can point the project at another data root.
+Replace `<session-name>` with the folder name under `data/processed/`, for example `2026-10-13_s03_track2_touch`. Run `fuse_session.py` first; it writes the fused CSV files. Then run `plot_fused.py` to create the maps from the full-session `fused.csv`.
 
-## Inputs and outputs
+If `DATA_DIR` is set, the data folders are resolved under that directory instead of the repository root.
 
-Fusion reads `data/processed/<session>/world/cam1.csv` through `cam4.csv` and the camera flash offsets from `data/raw/<session>/session.yaml`. Each world CSV supplies `time_ms`, `x_m`, `y_m`, and `confidence`. Flash offsets are subtracted and pre-flash samples are discarded.
+## Inputs
 
-The scripts write:
+For a session called `<session-name>`, fusion reads:
 
-- `fused.csv` and `fused_check.png` for the full session.
-- `fused_laps.png`, a grid of the lap maps.
-- `laps/lapN/fused.csv` and `laps/lapN/fused_check.png` for every lap number present, including lap 0.
+- `data/processed/<session-name>/world/cam1.csv` through `cam4.csv`. Each file needs `time_ms`, `x_m`, `y_m`, and `confidence` columns.
+- `data/raw/<session-name>/session.yaml`, which contains flash timing offsets under `flash_ms`.
+- `configs/laps.yaml`, which defines the start line in world coordinates.
+- `configs/track.yaml`, which defines the track map used by the plots.
+
+Camera files or flash offsets that are missing are skipped. Fusion stops with an error if there are no camera positions after the flash.
+
+## How it works
+
+### Synchronization and time grid
+
+For each camera, the flash offset is subtracted from every timestamp. Samples before the flash are discarded. The remaining samples are snapped to the nearest **40 ms** grid point. If multiple samples from the same camera land on one grid point, the sample closest to that point is kept.
+
+### Combining camera positions
+
+At each grid time, available camera positions are combined into one world position. With three or more camera readings, the system rejects an outlier only when it finds one unique majority cluster whose positions are within **0.10 m** of each other. The accepted camera positions are averaged, and their confidence values are averaged as well. The `spread_m` value records the greatest distance between the accepted positions.
+
+Grid times with no usable camera observation are kept with `status=unknown`. Their position and confidence fields are empty. Unknown rows do not affect lap counting.
+
+### Lap counting
+
+The configured `start_line` in `configs/laps.yaml` is used to detect crossings. The first observed crossing direction establishes the forward direction. A crossing in that direction adds one to the lap number; a crossing in the opposite direction subtracts one. Lap 0 is before the first crossing. Positions exactly on the line do not count as crossings by themselves.
+
+The highest lap number is labeled **“not finished”** because the recording does not show a later crossing to establish that another lap was completed. A final lap may therefore contain only part of a track loop.
+
+## Outputs
+
+The scripts write under `data/processed/<session-name>/`:
+
+```text
+fused.csv                         full-session positions
+fused_check.png                   full-session path on the track
+fused_laps.png                    all lap maps in one figure
+laps/
+  lap0/
+    fused.csv
+    fused_check.png
+  lap1/
+    fused.csv
+    fused_check.png
+  ...
+```
+
+Lap 0 is labeled **“before start.”** Every lap number present in the data gets its own CSV and map, including the final unfinished lap.
 
 Every fused CSV has these columns:
 
 | Column | Meaning |
 | --- | --- |
-| `time_ms` | Time after the flash on the 40 ms grid. |
-| `x_m`, `y_m` | Fused world position in metres; empty for unknown positions. |
-| `confidence` | Mean confidence of the camera samples used; empty when unknown. |
-| `cameras` | Number of camera samples used. |
-| `spread_m` | Greatest distance between used camera samples; empty with fewer than two. |
+| `time_ms` | Time after flash, snapped to the 40 ms grid. |
+| `x_m`, `y_m` | Fused position in world metres; empty for unknown rows. |
+| `confidence` | Mean confidence of the camera observations used; empty for unknown rows. |
+| `cameras` | Number of camera observations used. |
+| `spread_m` | Greatest distance between used camera positions; empty with fewer than two. |
 | `status` | `measured` when a position is available, otherwise `unknown`. |
-| `lap` | Lap number at that time. Lap 0 is before the first start-line crossing. |
+| `lap` | Lap number assigned at that time. |
 
-## How it works
+## Reading the plots
 
-Each camera sample is snapped to the closest 40 ms point. When multiple samples from one camera land on the same point, the sample closest to that point is kept. At a timestamp, camera positions are combined; a group is rejected as an outlier only when there is a unique majority cluster within 0.10 m. The fused position is the mean of the accepted positions. If no camera has a sample, the timestamp remains in the output with `status=unknown`. Unknown points do not affect lap counting.
+`fused_check.png` shows the measured positions for the whole session. Each `laps/lapN/fused_check.png` shows one lap, and `fused_laps.png` places the lap maps side by side. Every map shows the configured start line as a thick black line. Position colors represent camera spread; smaller spread means the cameras agreed more closely.
 
-Lap counting uses `start_line` in `configs/laps.yaml`. A crossing in the first observed direction adds one lap; a crossing in the opposite direction subtracts one. Points exactly on the line do not count as crossings on their own. Lap 0 is shown as “before start”; the highest lap number is shown as “not finished” because it has not yet been followed by another crossing.
-
-The plots show the track, the black start line, and measured fused positions colored by camera spread. `fused_check.png` shows the full session, each `lapN/fused_check.png` shows one lap, and `fused_laps.png` places the lap maps side by side.
+Use the individual lap maps to check whether each path follows one loop of the track. Use the combined map to compare laps and spot differences in the paths.
 
 ## Limitations
 
-Lap counting depends on positions crossing the configured line. A missed or noisy crossing can affect later lap numbers. The highest lap is treated as unfinished because the data does not indicate whether the recording stopped immediately after a completed crossing.
+Lap counting depends on measured positions crossing the configured start line. A missed crossing or noisy position near the line can shift later lap numbers. Check the maps when reviewing a new session, especially if the car stops or the recording ends near the start line.
