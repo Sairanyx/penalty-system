@@ -10,7 +10,7 @@ In this order. 1 to 3 this week. 4 and 5 if there is time, 6 and 7 next week.
 
 ## 2. Faster and safer
 
-- Detection: threads first, then ffmpeg reading, smaller frames, one model with batches. About 70 s to 23 s for a 1 min run. See `docs/next_steps.md`.
+- Detection: threads first, then ffmpeg reading, smaller frames, one model with batches. About 70 s to 23 s for a 1 min run.
 - No overwriting: a new run gets a new name unless `--overwrite`.
 - Checkpoints: write to a temporary file, rename when complete.
 
