@@ -13,6 +13,8 @@ uv run python scripts/fusion/plot_fused.py --session <session-name>
 
 Replace `<session-name>` with the folder name under `data/processed/`, for example `2026-10-13_s03_track2_touch`. Run `fuse_session.py` first; it writes the fused CSV files. Then run `plot_fused.py` to create the maps from the full-session `fused.csv`.
 
+All steps at once: `uv run python scripts/run_all.py --session <session-name>`
+
 If `DATA_DIR` is set, the data folders are resolved under that directory instead of the repository root.
 
 ## Inputs
@@ -40,7 +42,7 @@ Grid times with no usable camera observation are kept with `status=unknown`. The
 
 ### Lap counting
 
-The configured `start_line` in `configs/laps.yaml` is used to detect crossings. The first observed crossing direction establishes the forward direction. A crossing in that direction adds one to the lap number; a crossing in the opposite direction subtracts one. Lap 0 is before the first crossing. Positions exactly on the line do not count as crossings by themselves.
+The configured `start_line` in `configs/laps.yaml` is used to detect crossings. The first observed crossing direction establishes the forward direction. A crossing in that direction adds one to the lap number; a crossing in the opposite direction subtracts one. Lap 0 is before the first crossing. Positions exactly on the line do not count as crossings by themselves. The line stops at the inner tape.
 
 The highest lap number is labeled **“not finished”** because the recording does not show a later crossing to establish that another lap was completed. A final lap may therefore contain only part of a track loop.
 
@@ -84,4 +86,4 @@ Use the individual lap maps to check whether each path follows one loop of the t
 
 ## Limitations
 
-Lap counting depends on measured positions crossing the configured start line. A missed crossing or noisy position near the line can shift later lap numbers. Check the maps when reviewing a new session, especially if the car stops or the recording ends near the start line.
+Lap counting depends on measured positions crossing the configured start line. A missed crossing or noisy position near the line can shift later lap numbers. Check the maps when reviewing a new session, especially if the car stops or the recording ends near the start line. Start the car about 30 cm before the line.
