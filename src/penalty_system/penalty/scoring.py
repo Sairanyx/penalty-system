@@ -84,7 +84,11 @@ def _number(value, name: str) -> float:
 def score_positions(
     fused_rows: list[dict], track_config: dict, penalty_config: dict
 ) -> list[dict]:
-    """Return one penalty row for every input row, keeping unknowns unknown."""
+    """Return one penalty row for every input row, keeping unknowns unknown.
+
+    The lap value is copied unchanged from fusion when present. Missing lap
+    columns are treated as lap 0 for compatibility with older fused.csv files.
+    """
     track = _make_track(track_config)
     car = penalty_config["car"]
     half_width = _number(car["contact_width_metres"], "contact_width_metres") / 2
@@ -96,6 +100,7 @@ def score_positions(
     scored = []
     for row in fused_rows:
         time_ms = _number(row["time_ms"], "time_ms")
+        lap = int(row.get("lap") or 0)
         if row.get("status") != "measured":
             scored.append(
                 {
@@ -106,6 +111,7 @@ def score_positions(
                     "edge_m": None,
                     "level": "unknown",
                     "penalty": None,
+                    "lap": lap,
                 }
             )
             continue
@@ -144,6 +150,7 @@ def score_positions(
                 "edge_m": edge_m,
                 "level": level,
                 "penalty": float(penalty),
+                "lap": lap,
             }
         )
     return scored
@@ -177,6 +184,7 @@ def find_events(scored_rows: list[dict], penalty_config: dict) -> list[dict]:
                     "worst_penalty": row["penalty"],
                     "x_m": row["x_m"],
                     "y_m": row["y_m"],
+                    "lap": row["lap"],
                 }
             else:
                 active["end_ms"] = row["time_ms"]
