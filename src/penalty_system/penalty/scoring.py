@@ -8,11 +8,14 @@ from shapely.geometry import LineString, Point, Polygon
 
 @dataclass(frozen=True)
 class _Boundary:
+    """One edge of the tape, as a line and as the area it closes in."""
+
     line: LineString
     polygon: Polygon
     track_inside: bool
 
     def distance(self, point: Point) -> float:
+        """Distance from the point to this edge: plus on the track side, minus past it."""
         distance = self.line.distance(point)
         in_track = self.polygon.contains(point) == self.track_inside
         return distance if in_track else -distance
@@ -20,11 +23,14 @@ class _Boundary:
 
 @dataclass(frozen=True)
 class _Track:
+    """The centre line and both tapes, each tape as (track edge, far edge)."""
+
     centre_line: LineString
     boundaries: tuple[tuple[_Boundary, _Boundary], ...]
 
 
 def _coordinates(points, name: str, *, closed: bool = False) -> list[tuple[float, float]]:
+    """Points from track.yaml as (x, y) numbers, checked that there are enough of them."""
     coordinates = [(float(point[0]), float(point[1])) for point in points]
     minimum = 3 if closed else 2
     if len(coordinates) < minimum:
@@ -35,6 +41,7 @@ def _coordinates(points, name: str, *, closed: bool = False) -> list[tuple[float
 
 
 def _make_boundary(points, name: str, *, track_inside: bool) -> _Boundary:
+    """One closed tape edge. track_inside says if the track is inside or outside this loop."""
     coordinates = _coordinates(points, name, closed=True)
     if coordinates[0] != coordinates[-1]:
         coordinates.append(coordinates[0])
@@ -46,6 +53,7 @@ def _make_boundary(points, name: str, *, track_inside: bool) -> _Boundary:
 
 
 def _make_track(track_config: dict) -> _Track:
+    """The track from track.yaml: the centre line, the outer tape and the inner tape."""
     centre_points = _coordinates(track_config["centre_line"], "centre_line")
     if centre_points[0] != centre_points[-1]:
         centre_points.append(centre_points[0])
@@ -75,6 +83,7 @@ def _make_track(track_config: dict) -> _Track:
 
 
 def _number(value, name: str) -> float:
+    """The value as a number, with an error if it is not a real number."""
     result = float(value)
     if not isfinite(result):
         raise ValueError(f"{name} must be finite")
@@ -125,18 +134,22 @@ def score_positions(
             edge_m = track_edge.distance(point)
             far_m = far_edge.distance(point)
             choices.append((edge_m, far_m))
+        # use the tape the car is closest to, the outer or the inner one
         edge_m, far_m = min(choices, key=lambda distance_pair: distance_pair[0])
 
-        if far_m <= -half_width + tolerance_m:
+        # the near wheel is the one closest to the tape, the far wheel the other one
+
+        if far_m <= -half_width + tolerance_m:              # far wheel past the tape: the whole car is off
             level, penalty = "off_track", levels["off_track"]
-        elif edge_m <= -half_width + tolerance_m:
+        elif edge_m <= -half_width + tolerance_m:           # far wheel on the tape
             level, penalty = "far_on_tape", levels["far_on_tape"]
-        elif far_m <= half_width + tolerance_m:
+        elif far_m <= half_width + tolerance_m:             # near wheel past the tape
             level, penalty = "near_past_tape", levels["near_past_tape"]
-        elif edge_m <= half_width + tolerance_m:
+        elif edge_m <= half_width + tolerance_m:            # near wheel on the tape
             level, penalty = "near_on_tape", levels["near_on_tape"]
         else:
-            free_room = centre_m + edge_m - half_width
+            # clear of the tape: the penalty grows from 0 on the centre line to drift_max at the tape
+            free_room = centre_m + edge_m - half_width      # room between the centre line and the near wheel touching the tape
             fraction = 0.0 if free_room <= 0 else min(1.0, max(0.0, centre_m / free_room))
             level = "drift"
             penalty = drift_max * fraction**drift_power
@@ -167,6 +180,7 @@ def find_events(scored_rows: list[dict], penalty_config: dict) -> list[dict]:
     clear_start_ms = None
 
     def close_event():
+        """Save the open event, if there is one, and start fresh."""
         nonlocal active, clear_start_ms
         if active is not None:
             events.append(active)
@@ -174,7 +188,7 @@ def find_events(scored_rows: list[dict], penalty_config: dict) -> list[dict]:
         clear_start_ms = None
 
     for row in scored_rows:
-        touching = row["penalty"] is not None and row["penalty"] >= 50
+        touching = row["penalty"] is not None and row["penalty"] >= 50   # 50 is the lowest tape level
         if touching:
             if active is None:
                 active = {
@@ -194,6 +208,8 @@ def find_events(scored_rows: list[dict], penalty_config: dict) -> list[dict]:
             clear_start_ms = None
             continue
 
+        # close an event only when the car stays clear of the tape for a while,
+        # so a car wobbling on the tape gives one event and not many
         if active is None:
             continue
         clear = (

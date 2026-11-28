@@ -16,6 +16,7 @@ PENALTY_CMAP = LinearSegmentedColormap.from_list(
 
 
 def _track_lines(track: dict) -> list[tuple[list, str]]:
+    """The tape edges in orange and the centre line in grey, as (points, colour)."""
     lines: list[tuple[list, str]] = []
     for boundary_name in ("outer_boundary", "inner_boundary"):
         boundary = track.get(boundary_name) or {}
@@ -80,7 +81,7 @@ def plot_penalties(
         axis.legend(loc="best")
 
     axis.set_aspect("equal")
-    axis.set_title(f"Penalty scores on track, {session}")
+    axis.set_title(f"Penalties\n{session}")             # session: which part and the session, like "Lap 1, <session>"
     figure.savefig(output_path, dpi=110, bbox_inches="tight")
     plt.close(figure)
 
@@ -93,12 +94,14 @@ def plot_lap_penalties(
     lap_summaries: dict[int, dict],
     start_line: list[list[float]],
     output_path,
+    session: str = "",
 ) -> None:
     """Save a side-by-side track map for every lap in a session."""
     style.use_tape_font()
     columns = 3
     rows = max(1, (len(laps) + columns - 1) // columns)
-    figure, axes = plt.subplots(rows, columns, figsize=(12, 4 * rows), squeeze=False)
+    figure, axes = plt.subplots(rows, columns, figsize=(12, 4 * rows), squeeze=False,
+                                sharex=True, sharey=True)          # every lap map the same scale
 
     for index, lap in enumerate(laps):
         axis = axes[index // columns][index % columns]
@@ -148,10 +151,12 @@ def plot_lap_penalties(
             suffix = ""
         axis.set_title(f"Lap {lap}{suffix}, mean {mean_text}")
         axis.set_aspect("equal")
+        axis.tick_params(labelbottom=True, labelleft=True)    # numbers on every map, also with the shared scale
 
     for index in range(len(laps), rows * columns):
         axes[index // columns][index % columns].axis("off")
 
-    figure.suptitle("Penalty scores for every lap", fontsize=16, fontweight="bold")
+    figure.suptitle(f"Penalties\nAll laps, {session}", fontsize=16, fontweight="bold",
+                    color=style.DARK, y=0.96, va="bottom")       # above the lap titles, not on them
     figure.savefig(output_path, dpi=110, bbox_inches="tight")
     plt.close(figure)
