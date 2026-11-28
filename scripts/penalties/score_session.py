@@ -25,6 +25,7 @@ EVENT_FIELDS = (
     "worst_penalty",
     "x_m",
     "y_m",
+    "lap",
 )
 
 
@@ -67,14 +68,15 @@ def _write_summary(path, summary, lap_summaries=None, laps=None):
         f"time_on_tape_s: {summary['time_on_tape_s']:.1f}",
     ]
     if lap_summaries is not None and laps is not None:
-        lines.extend(("", "lap  mean_penalty  events  worst_level  time_on_tape_s"))
+        # the same column widths for the header and the rows, so the table lines up
+        lines.extend(("", f"{'lap':<18} {'mean_penalty':<13} {'events':<7} {'worst_level':<15} time_on_tape_s"))
         for lap in laps:
             lap_summary = lap_summaries[lap]
             lap_mean = lap_summary["mean_penalty"]
             lap_mean_text = "n/a" if lap_mean is None else f"{lap_mean:.1f}"
             lines.append(
-                f"{_lap_label(lap, laps):<15} {lap_mean_text:<12} "
-                f"{lap_summary['events']:<7} {lap_summary['worst_level']:<12} "
+                f"{_lap_label(lap, laps):<18} {lap_mean_text:<13} "
+                f"{lap_summary['events']:<7} {lap_summary['worst_level']:<15} "
                 f"{lap_summary['time_on_tape_s']:.1f}"
             )
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -132,7 +134,7 @@ def main() -> None:
             lap_rows[lap],
             lap_events[lap],
             lap_dir / "track_events.png",
-            f"Lap {lap}{suffix}",
+            f"Lap {lap}{suffix}, {session}",
             start_line,
         )
 
@@ -144,9 +146,10 @@ def main() -> None:
         lap_summaries,
         start_line,
         output_dir / "track_events_laps.png",
+        session,
     )
     _write_summary(output_dir / "score.txt", summary, lap_summaries, lap_numbers)
-    plot_penalties(track, scored_rows, events, output_dir / "track_events.png", session, start_line)
+    plot_penalties(track, scored_rows, events, output_dir / "track_events.png", f"Whole run, {session}", start_line)
     print(f"Scored {summary['rows']} rows ({summary['measured']} measured, {summary['unknown']} unknown)")
     print(f"Saved penalty outputs to {output_dir}")
 

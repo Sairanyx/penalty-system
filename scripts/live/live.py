@@ -306,8 +306,8 @@ def lap_title(lap, lap_rows):
     if len(lap_rows) == 0:
         return "Waiting for the flash"
     if lap == 0:
-        return f"Before the start line   mean penalty {mean_penalty(lap_rows):.1f}"
-    return f"Lap {lap}   mean penalty {mean_penalty(lap_rows):.1f}"
+        return f"Lap 0 (before start), mean {mean_penalty(lap_rows):.1f}"
+    return f"Lap {lap}, mean {mean_penalty(lap_rows):.1f}"
 
 
 def draw_panels(panels, title, car=None):
@@ -332,19 +332,23 @@ def draw_panels(panels, title, car=None):
             colours.append(row["penalty"])
         axis.scatter(xs, ys, c=colours, cmap=PENALTY_CMAP, vmin=0, vmax=100, s=7, linewidths=0)
         axis.set_title(panel_title)
+        axis.tick_params(labelleft=True)                   # numbers on every map, also with the shared scale
     if car is not None:
         axes[0][-1].scatter([car["x_m"]], [car["y_m"]], s=150, facecolors="none",
                             edgecolors=style.DARK, linewidths=2)           # the car now
 
-    figure.suptitle(title, fontsize=16, fontweight="bold", color=style.DARK)
+    figure.subplots_adjust(top=0.80)                       # room for a title of two lines
+    figure.suptitle(title, fontsize=16, fontweight="bold", color=style.DARK,
+                    y=0.87, va="bottom")                   # above the map titles, not on them
     figure.canvas.draw()
     picture = np.asarray(figure.canvas.buffer_rgba())[:, :, :3].copy()
     plt.close(figure)
     return picture
 
 
-def draw_map(rows):
-    """One map per lap side by side, the newest one still growing. Returns an RGB picture."""
+def draw_map(rows, title=None):
+    """One map per lap side by side, the newest one still growing. Returns an RGB picture.
+    Without a title it shows the time, lap and mean penalty so far, for the screen."""
     laps = rows_per_lap(rows)
     panels = []
     for lap in sorted(laps):
@@ -354,7 +358,9 @@ def draw_map(rows):
     car = None
     if len(rows) > 0 and rows[-1]["penalty"] is not None:
         car = rows[-1]
-    return draw_panels(panels, summary(rows), car)
+    if title is None:
+        title = summary(rows)
+    return draw_panels(panels, title, car)
 
 
 def save_pictures(rows, session):
@@ -369,19 +375,23 @@ def save_pictures(rows, session):
     for old in lap_folder.glob("lap_*.png"):              # pictures from an earlier live run of this session
         old.unlink()
 
-    plt.imsave(folder / "laps.png", draw_map(rows))
+    plt.imsave(folder / "laps.png", draw_map(rows, f"Live\nAll laps, {session}"))
 
     laps = rows_per_lap(rows)
     every_row = []
     for lap in sorted(laps):
         every_row = every_row + laps[lap]
-        picture = draw_panels([(lap_title(lap, laps[lap]), laps[lap])], session)
+        name = f"Lap {lap}"
+        if lap == 0:
+            name = "Lap 0 (before start)"
+        mean_text = f"mean {mean_penalty(laps[lap]):.1f}"
+        picture = draw_panels([(mean_text, laps[lap])], f"Live\n{name}, {session}")
         plt.imsave(lap_folder / f"lap_{lap}.png", picture)
 
     all_title = "Waiting for the flash"
     if len(every_row) > 0:
-        all_title = f"All laps   mean penalty {mean_penalty(every_row):.1f}"
-    plt.imsave(folder / "all_laps.png", draw_panels([(all_title, every_row)], session))
+        all_title = f"mean {mean_penalty(every_row):.1f}"
+    plt.imsave(folder / "all_laps.png", draw_panels([(all_title, every_row)], f"Live\nAll laps on one map, {session}"))
     return folder
 
 

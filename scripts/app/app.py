@@ -57,6 +57,16 @@ textarea { font-family: 'JetBrains Mono', monospace !important; font-size: 14px 
             background: #2B2C2C; border: 1px solid #646868; border-radius: 8px; padding: 12px 16px; }
 .gradio-container .terminal pre { font-family: 'JetBrains Mono', monospace !important; font-size: 14px;
                                   color: #FFFFFF; margin: 0 !important; flex: 1 0 auto !important; white-space: pre-wrap; background: none; }
+/* pictures start below their label, so the label never covers the picture's own title */
+.gradio-container .image-container { padding-top: 34px; }
+/* the rows of the events table as wide as its header */
+.gradio-container .virtual-body { width: 100% !important; }
+/* the small icon in front of each box label in the tape orange */
+.gradio-container [data-testid="block-label"] svg, .gradio-container [data-testid="block-label"] span { color: #F38C5C !important; opacity: 1 !important; }
+/* the picture icon in an empty box, also orange */
+.gradio-container .empty .icon { color: #F38C5C !important; opacity: 1 !important; }
+/* download links in the tape orange, not blue */
+.gradio-container .file-preview .download a { color: #F38C5C !important; }
 .gradio-container .terminal .title { font-family: 'JetBrains Mono', monospace !important; color: #F38C5C; font-weight: 700; }
 """
 
@@ -520,7 +530,8 @@ with gr.Blocks(title=NAME) as app:
             with gr.Row():
                 score_box = gr.Textbox(label="Score", lines=6)
                 events_box = gr.Dataframe(label="Events, every time the car touched the tape",
-                                          headers=["start_ms", "end_ms", "worst_level", "worst_penalty", "x_m", "y_m"])
+                                          headers=["start_ms", "end_ms", "worst_level", "worst_penalty", "x_m", "y_m", "lap"],
+                                          column_widths=["14%", "14%", "20%", "16%", "13%", "13%", "10%"])   # fills the whole box
 
             gr.Markdown("### One lap")
             lap = gr.Dropdown(label="Pick a lap")

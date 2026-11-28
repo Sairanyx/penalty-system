@@ -86,7 +86,7 @@ def main() -> None:
 
     figure, axis = plt.subplots(figsize=(7, 9))
     dots = _draw_map(axis, rows, track, start_line)
-    axis.set_title(f"Fused positions on track, {session}")
+    axis.set_title(f"Car path\nWhole run, {session}")
     output = folder / "fused_check.png"
     if dots is not None:
         figure.colorbar(dots, label=SPREAD_LABEL)
@@ -104,7 +104,7 @@ def main() -> None:
         lap_folder.mkdir(parents=True, exist_ok=True)
         figure, axis = plt.subplots(figsize=(7, 9))
         dots = _draw_map(axis, lap_rows, track, start_line)
-        axis.set_title(f"{_lap_title(lap, final_lap)}, fused positions, {session}")
+        axis.set_title(f"Car path\n{_lap_title(lap, final_lap)}, {session}")
         if dots is not None:
             figure.colorbar(dots, label=SPREAD_LABEL)
         output = lap_folder / "fused_check.png"
@@ -122,6 +122,8 @@ def main() -> None:
         columns,
         figsize=(5 * columns, 4 * row_count),
         squeeze=False,
+        sharex=True,
+        sharey=True,                       # every lap map the same scale
     )
     all_lap_axes = []
     shared_dots = None
@@ -136,13 +138,14 @@ def main() -> None:
         if shared_dots is None and dots is not None:
             shared_dots = dots
         axis.set_title(_lap_title(lap, final_lap))
+        axis.tick_params(labelbottom=True, labelleft=True)   # numbers on every map, also with the shared scale
         all_lap_axes.append(axis)
     for axis in list(axes.flat)[len(laps) :]:
         axis.set_visible(False)
     if shared_dots is not None:
         figure.colorbar(shared_dots, ax=all_lap_axes, label=SPREAD_LABEL, shrink=0.8)
     output = folder / "fused_laps.png"
-    figure.suptitle(f"All laps side by side, fused positions, {session}", fontsize=20, fontweight="bold",
+    figure.suptitle(f"Car path\nAll laps, {session}", fontsize=16, fontweight="bold",
                     color=style.DARK, y=0.96, va="bottom")       # above the lap titles, not on them
     figure.savefig(output, dpi=130, bbox_inches="tight")
     plt.close(figure)
