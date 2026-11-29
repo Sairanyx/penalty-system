@@ -20,6 +20,7 @@ PENALTY_FIELDS = (
     "lap",
 )
 EVENT_FIELDS = (
+    "event",
     "start_ms",
     "end_ms",
     "worst_level",
@@ -103,8 +104,11 @@ def main() -> None:
     start_line = laps_config["start_line"]
     scored_rows = score_positions(tqdm(fused_rows, desc="  Penalties", unit="row", ncols=70), track, penalties)
     events = find_events(scored_rows, penalties)
+    number = 1
     for event in events:
+        event["event"] = number                               # the number on the pictures
         event["tile"] = tile_at(event["x_m"], event["y_m"])   # where the touch started, like "G2"
+        number = number + 1
     summary = summarize(scored_rows, events)
 
     output_dir = session_dir / "penalties"

@@ -31,6 +31,17 @@ def _track_lines(track: dict) -> list[tuple[list, str]]:
     return lines
 
 
+def _draw_events(axis, events):
+    """A white circle with the event number where each event starts, like the rows in events.csv."""
+    for event in events:
+        if event["x_m"] is None:
+            continue
+        axis.scatter([event["x_m"]], [event["y_m"]], s=230, facecolors="white",
+                     edgecolors=style.DARK, linewidths=1.5, zorder=5)
+        axis.text(event["x_m"], event["y_m"], str(event["event"]), ha="center", va="center",
+                  fontsize=9, fontweight="bold", color=style.DARK, zorder=6)
+
+
 def plot_penalties(
     track: dict,
     scored_rows: list[dict],
@@ -68,19 +79,7 @@ def plot_penalties(
     )
     figure.colorbar(positions, ax=axis, label="penalty")
 
-    event_starts = [event for event in events if event["x_m"] is not None]
-    if event_starts:
-        axis.scatter(
-            [event["x_m"] for event in event_starts],
-            [event["y_m"] for event in event_starts],
-            marker="*",
-            s=70,
-            facecolors="white",
-            edgecolors="black",
-            linewidths=0.7,
-            label="event start",
-        )
-        axis.legend(loc="best")
+    _draw_events(axis, events)
 
     axis.set_aspect("equal")
     axis.set_title(f"Penalties\n{session}")             # session: which part and the session, like "Lap 1, <session>"
@@ -132,17 +131,7 @@ def plot_lap_penalties(
                 linewidths=0,
             )
 
-        starts = [event for event in lap_events[lap] if event["x_m"] is not None]
-        if starts:
-            axis.scatter(
-                [event["x_m"] for event in starts],
-                [event["y_m"] for event in starts],
-                marker="*",
-                s=55,
-                facecolors="white",
-                edgecolors="black",
-                linewidths=0.6,
-            )
+        _draw_events(axis, lap_events[lap])
 
         mean_penalty = lap_summaries[lap]["mean_penalty"]
         mean_text = "n/a" if mean_penalty is None else f"{mean_penalty:.1f}"
