@@ -26,7 +26,7 @@ Inputs:
 Whole-run outputs in `data/processed/<session>/penalties/`:
 
 - `penalty.csv`: `time_ms,x_m,y_m,centre_m,edge_m,level,penalty,lap`.
-- `events.csv`: `start_ms,end_ms,worst_level,worst_penalty,x_m,y_m,lap`.
+- `events.csv`: `start_ms,end_ms,worst_level,worst_penalty,x_m,y_m,lap,tile`. `tile` is the floor tile where the touch started, like `G2` (see `docs/calibration/tile_map.pdf`).
 - `score.txt`: session totals and a one-line summary for every lap.
 - `track_events.png`: whole-run map coloured by penalty.
 - `track_events_laps.png`: side-by-side lap maps.

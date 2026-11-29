@@ -6,6 +6,7 @@ import csv
 from penalty_system import config
 from penalty_system.penalty.plot import plot_lap_penalties, plot_penalties
 from penalty_system.penalty.scoring import find_events, score_positions, summarize
+from penalty_system.tiles import tile_at
 from tqdm import tqdm
 
 PENALTY_FIELDS = (
@@ -26,6 +27,7 @@ EVENT_FIELDS = (
     "x_m",
     "y_m",
     "lap",
+    "tile",
 )
 
 
@@ -101,6 +103,8 @@ def main() -> None:
     start_line = laps_config["start_line"]
     scored_rows = score_positions(tqdm(fused_rows, desc="  Penalties", unit="row", ncols=70), track, penalties)
     events = find_events(scored_rows, penalties)
+    for event in events:
+        event["tile"] = tile_at(event["x_m"], event["y_m"])   # where the touch started, like "G2"
     summary = summarize(scored_rows, events)
 
     output_dir = session_dir / "penalties"
