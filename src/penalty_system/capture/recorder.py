@@ -15,6 +15,10 @@ from pathlib import Path
 log = logging.getLogger("capture")
 
 def video_info(path: str, ffprobe: str = "ffprobe") -> dict:
+    """Read codec, size, fps, frame count and duration of a video with ffprobe.
+
+    Missing values are None. Raises RuntimeError if ffprobe fails.
+    """
     cmd = [ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries",
            "stream=codec_name,width,height,avg_frame_rate,nb_frames:format=duration",
            "-of", "json", path]
@@ -32,9 +36,11 @@ def video_info(path: str, ffprobe: str = "ffprobe") -> dict:
             if (data.get("format") or {}).get("duration") else None}
 
 def iso(ts: float | None) -> str | None:
+    """Unix time -> local ISO string with milliseconds and timezone (None stays None)."""
     return datetime.fromtimestamp(ts).astimezone().isoformat(timespec="milliseconds") if ts else None
 
 class CameraRecorder:
+    """Records one RTSP camera into <cam>.mkv with ffmpeg and remuxes it to <cam>.mp4."""
     def __init__(self, cam_id: str, url: str, out_dir: Path, rec_cfg: dict):
         self.cam_id, self.url, self.cfg = cam_id, url, rec_cfg
         self.mkv = out_dir / f"{cam_id}.mkv"
@@ -45,20 +51,24 @@ class CameraRecorder:
         self._log_f = None
 
     def command(self) -> list[str]:
+        """The ffmpeg command line (video only, no re-encoding)."""
         return [self.cfg["ffmpeg"], "-hide_banner", "-loglevel", "warning", "-y",
                 "-rtsp_transport", self.cfg["rtsp_transport"], "-i", self.url,
                 "-map", "0:v:0", "-c:v", "copy", "-an", str(self.mkv)]
 
     def start(self) -> None:
+        """Start ffmpeg and note the wall-clock start time."""
         self._log_f = open(self.log_path, "w")
         self.start_wall = time.time()
         self.proc = subprocess.Popen(self.command(), stdin=subprocess.PIPE,
                                      stdout=subprocess.DEVNULL, stderr=self._log_f)
 
     def alive(self) -> bool:
+        """True while the ffmpeg process is running."""
         return self.proc is not None and self.proc.poll() is None
 
     def request_stop(self) -> None:
+        """Note the stop time and ask ffmpeg to finish cleanly by sending 'q'."""
         self.stop_wall = time.time()
         if self.alive():
             try:
@@ -68,6 +78,7 @@ class CameraRecorder:
                 pass
 
     def wait(self, timeout: float = 20.0) -> None:
+        """Wait for ffmpeg to exit; terminate, then kill, if it does not. Closes the log file."""
         if self.proc is None:
             return
         try:
@@ -82,6 +93,7 @@ class CameraRecorder:
             self._log_f.close()
 
     def log_tail(self, n: int = 5) -> str:
+        """Last n lines of the ffmpeg log, for error messages."""
         try:
             return "\n".join(self.log_path.read_text().strip().splitlines()[-n:])
         except OSError:
@@ -109,6 +121,7 @@ class CameraRecorder:
         return True
 
 def _writing(r: "CameraRecorder") -> bool:
+    """True if the recorder's mkv exists and is not empty (the camera is connected)."""
     return r.mkv.exists() and r.mkv.stat().st_size > 0
 
 def wait_for_data(recorders: list["CameraRecorder"], timeout: float = 30.0) -> list["CameraRecorder"]:

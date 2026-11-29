@@ -34,10 +34,12 @@ def _text(img, text, x, y, colour=WHITE, size=0.7):
 
 
 def _blank(w: int = TILE_W, h: int = TILE_H):
+    """Black placeholder image of size w x h."""
     return np.zeros((h, w, 3), np.uint8)
 
 
 class _Cam:
+    """One opened video with frame-by-frame reading that avoids unneeded seeks."""
     def __init__(self, path: Path):
         self.cap = cv2.VideoCapture(str(path))
         if not self.cap.isOpened():
@@ -46,6 +48,7 @@ class _Cam:
         self._pos = -1
 
     def read(self, n: int, w: int, h: int):
+        """Return frame n (clamped to the video) resized to w x h, or a black image if it can't be read."""
         n = max(0, min(self.length - 1, n))
         if self._pos != n:                      # sequential reads need no seek
             self.cap.set(cv2.CAP_PROP_POS_FRAMES, n)
@@ -54,10 +57,12 @@ class _Cam:
         return cv2.resize(f, (w, h)) if ok else _blank(w, h)
 
     def release(self):
+        """Close the video."""
         self.cap.release()
 
 
 def _close(objs, window):
+    """Release all _Cam objects in the dict and close the OpenCV window."""
     for o in objs.values():
         o.release()
     cv2.destroyWindow(window)
@@ -88,11 +93,13 @@ def edit_flash(sdir: Path, cams: list[str], start: dict[str, int] | None = None,
     win = "Pick flash frames"
 
     def tile(c):
+        """Return a copy of camera c's tile at its current position, re-reading only when it changed."""
         if c not in cache or cache[c][0] != pos[c]:
             cache[c] = (pos[c], objs[c].read(pos[c], TILE_W, TILE_H))
         return cache[c][1].copy()
 
     def render():
+        """Draw the 2x2 grid with labels, flash marks, the active-camera border and the help/status lines."""
         tiles = []
         for i, c in enumerate(cams):
             t = tile(c)
