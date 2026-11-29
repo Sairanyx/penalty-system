@@ -39,19 +39,18 @@
 | other wheel on tape | 75 |
 | off the track | 100 |
 
-Outputs: penalty every 40 ms, a list of tape touches, a score, a coloured map.
+Outputs: a penalty every 40 ms, a list of tape touches, a score and a coloured map, for the whole run and for every lap. Each touch is numbered on the maps and says on which floor tile it started, like `G2`. The floor tiles are drawn faintly behind every map.
 
 ## Running it
 
 **One command:** `run_all.py` runs steps 1 to 6 in a row, with progress bars and the time of every step.
 
-**App:** buttons to record, run, see the results and download them, and to watch the cameras.
+**App:** buttons to record, run, see the results and download them, and to watch the cameras. See `docs/app_and_live/README.md`.
 
-**Live:** while recording, live reads every 2nd frame of the videos being written, finds the flash itself and runs steps 3 to 6 right away. One map per lap pops up a few seconds behind the car. After Stop the normal pipeline runs for the exact results.
+**Live:** while recording, live reads every 2nd frame of the videos being written, finds the flash itself and runs steps 3 to 6 right away. One map per lap grows a few seconds behind the car. After Stop the normal pipeline runs for the exact results. See `docs/app_and_live/README.md`.
 
 ## Next
 
-- A score and a penalty map per lap
-- Cloud storage like S3 or Cloudflare R2, so the whole team can upload, download and sync sessions
 - Proof of accuracy: the car on known floor spots, and a person counting tape touches
-- The physical track: numbered pieces and how to rebuild it
+- Cloud storage like S3 or Cloudflare R2, so the whole team can upload, download and sync sessions
+- Using it with the RL class cars, see `docs/next_steps.md`
