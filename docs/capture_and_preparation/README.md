@@ -19,7 +19,7 @@ Record (4 cameras) → Detect sync flash → Manual fix if unsure → Verify →
 
 ## Setup
 
-- Python 3.10+ with `opencv-python`, `numpy`, `tqdm`, `pyyaml` (and optionally `python-dotenv`).
+- Run `uv sync` once to install everything (Python 3.12 or newer).
 - `ffmpeg` and `ffprobe` available (paths set in config under `recording.ffmpeg` / `recording.ffprobe`). Only needed for recording and for reading video info.
 - Camera password in `.env` (project root): `CAMERA_PASSWORD=...`. The variable name can be changed with `camera.password_env`.
 - Run all commands from the project root.
@@ -72,15 +72,15 @@ Run folders are named `<date>_sNN` by default (e.g. `2026-10-12_s01`), optionall
 
 | Goal | Command |
 |---|---|
-| Record and process everything | `python scripts/capture/run.py --notes "5 laps" --duration 300` |
-| Record into an exact folder | `python scripts/capture/run.py --folder test_3 --notes "..."` |
-| Process a run already in `data/raw` | `python scripts/capture/run.py --session test_2` |
-| No cameras: import existing videos (1-4) | `python scripts/capture/run.py --import D:/clips/run1` |
+| Record and process everything | `uv run python scripts/capture/run.py --notes "5 laps" --duration 300` |
+| Record into an exact folder | `uv run python scripts/capture/run.py --folder test_3 --notes "..."` |
+| Process a run already in `data/raw` | `uv run python scripts/capture/run.py --session test_2` |
+| No cameras: import existing videos (1-4) | `uv run python scripts/capture/run.py --import D:/clips/run1` |
 | Skip verification if everything was sure and sync is OK | add `--yes` |
 | Pick all flash frames by hand | add `--manual` |
-| Re-check saved flash frames | `python scripts/capture/run.py --session test_2 --from verify` |
+| Re-check saved flash frames | `uv run python scripts/capture/run.py --session test_2 --from verify` |
 | Also cut frames (for annotation) | add `--extract` |
-| Re-cut frames only | `python scripts/capture/run.py --session test_2 --from extract --fps 10` |
+| Re-cut frames only | `uv run python scripts/capture/run.py --session test_2 --from extract --fps 10` |
 
 ## Main Options
 

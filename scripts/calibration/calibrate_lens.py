@@ -56,6 +56,7 @@ def collect_frames(videos, board, detector):
 
 
 def main():
+    """Find the board corners in the videos of one camera and save its lens calibration."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--cam", required=True, help="e.g. cam1")
     parser.add_argument("--video", nargs="+", required=True, help="one or more board videos of this camera")

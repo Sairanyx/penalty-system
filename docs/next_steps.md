@@ -11,6 +11,8 @@ What is done, and what could come next. Each open idea has a short opinion.
 - **Live:** lap maps while the car drives, saved in `live/` of the session.
 - **App:** Gradio app to record, run, watch live and see the results.
 - **Tile map:** names of the floor mats, the calibration boards and the track, in `docs/calibration/tile_map*.pdf`.
+- **Tiles in the code:** `tile_at(x, y)` gives the floor tile of a position. Every tape touch is numbered on the pictures and says its tile in `events.csv`, and the tiles are drawn faintly behind every result picture.
+- **Docs:** every part has its own doc, plus the app and live, the physical track and a README written like a short paper.
 
 ## 1. Safer runs
 
@@ -30,7 +32,6 @@ What is done, and what could come next. Each open idea has a short opinion.
 
 - Tile names, boards and track: done (`docs/calibration/tile_map*.pdf`).
 - Still to do: a "start here" mark 30 cm before the start line, assembly steps, a photo from above.
-- **Tiles in the code:** `configs/tiles.yaml` and `tile_at(x, y)`, so events say "left the track at G2".
 
 > Opinion: important. If the track moves a few cm, the calibration no longer fits.
 
@@ -81,8 +82,6 @@ The RL class cars run a model trained in a simulator (SAC in DonkeySim). Nothing
 
 ## Suggested order
 
-1. Tiles in the code (3)
-2. RL episode files (8)
-3. Reliability tests (7)
-4. Clean code and docs (4)
-5. Checks per run (5), storage (2), safer runs (1)
+1. Reliability tests (7)
+2. RL episode files with the RL class cars (8)
+3. Checks per run (5), storage (2), safer runs (1)

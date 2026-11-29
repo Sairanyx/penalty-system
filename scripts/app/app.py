@@ -530,8 +530,8 @@ with gr.Blocks(title=NAME) as app:
             with gr.Row():
                 score_box = gr.Textbox(label="Score", lines=6)
                 events_box = gr.Dataframe(label="Events, every time the car touched the tape",
-                                          headers=["start_ms", "end_ms", "worst_level", "worst_penalty", "x_m", "y_m", "lap"],
-                                          column_widths=["14%", "14%", "20%", "16%", "13%", "13%", "10%"])   # fills the whole box
+                                          headers=["event", "start_ms", "end_ms", "worst_level", "worst_penalty", "x_m", "y_m", "lap", "tile"],
+                                          column_widths=["7%", "12%", "12%", "16%", "13%", "10%", "10%", "8%", "12%"])   # fills the whole box
 
             gr.Markdown("### One lap")
             lap = gr.Dropdown(label="Pick a lap")

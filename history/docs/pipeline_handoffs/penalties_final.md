@@ -16,7 +16,7 @@ fused.csv + configs/track.yaml + configs/penalties.yaml  ->  penalties  ->  pena
 | The car track, touching and crossing the tape | `data/processed/2026-10-13_s03_track2_touch/fused.csv` on OneDrive |
 | Both tracks drawn on the map | `fused_check.png` in each of the two session folders on OneDrive |
 | The track map | `configs/track.yaml` in the repo |
-| Picture of the track map | `docs/calibration/images/track_map_check.png` in the repo |
+| Picture of the track map | `docs/calibration/images/track_map_check.jpg` in the repo |
 | The penalty values and the car size | `configs/penalties.yaml` in the repo |
 | Your branch | `feat/penalties` |
 | Your reusable code | `src/penalty_system/penalty/` |
@@ -189,7 +189,7 @@ The track map with the car path. Each dot is coloured by its penalty: green near
 
 ## How to start
 
-1. Open `fused_check.png` and `track_map_check.png`, so you know what the input and the track look like.
+1. Open `fused_check.png` and `track_map_check.jpg`, so you know what the input and the track look like.
 2. Do steps 1 to 3 on a short made-up path first, in the same columns as `fused.csv`. For example a car that drives straight, drifts to the tape, touches it and comes back. You know what every row should give, so you can check your numbers.
 3. Then run it on the centre session. It should give almost only `drift`.
 4. Then run it on the touch session. It should give every level, from `near_on_tape` up to `off_track`.

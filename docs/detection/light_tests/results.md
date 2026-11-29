@@ -2,6 +2,8 @@
 
 Evaluation of the YOLO car detection model (trained exclusively on bright-lighting frames) across six progressively darker lighting conditions (`light1` to `light6`).
 
+The tables are made with `uv run python scripts/detection/summarize_light_tests.py`, from the detections of the six sessions.
+
 ## Overall Summary (All Cameras Combined)
 
 | Session | Condition | Detections | Mean Conf | Median Conf | Below 0.6 Threshold |
@@ -56,19 +58,19 @@ Evaluation of the YOLO car detection model (trained exclusively on bright-lighti
 ### Bright vs. Pitch-Dark Comparison (`light1` vs. `light6`)
 Side-by-side comparison of frame 300 on `cam1` under the brightest lighting (`light1`, left) and complete room darkness (`light6`, right), showing consistent bounding-box localization despite extreme illumination loss:
 
-![Light 1 vs Light 6 Comparison](light1_vs_light6.png)
+![Light 1 vs Light 6 Comparison](light1_vs_light6.jpg)
 *Left: `2026-11-20_s01_light1` (bright). Right: `2026-11-20_s06_light6` (all room lights off).*
 
 ### Pitch-Darkness Detection (`light6`)
 Full-resolution inference sample in total darkness (`light6`), demonstrating >0.90 confidence even though the model was trained exclusively on bright-lighting frames:
 
-![Darkness Detection Sample](light6_detection.png)
+![Darkness Detection Sample](light6_detection.jpg)
 *Frame 300 from `2026-11-20_s06_light6` (`cam1`) with YOLO bounding box and confidence overlay.*
 
 ### Edge-of-Frame Confidence Dip (`y ≈ 1587`)
 Nearly all detections falling below the `0.60` threshold occur when the car is partially entering or exiting the bottom boundary of a camera's field of view rather than from low-light noise:
 
-![Edge-of-Frame Dip Sample](edge_dip_example.png)
+![Edge-of-Frame Dip Sample](edge_dip_example.jpg)
 *Frame 516 from `2026-11-20_s06_light6` (`cam1`), where the car is half-cropped at the bottom edge (`y = 1587.8`, `confidence = 0.51`).*
 
 ### Confidence Distribution Across Lighting Levels

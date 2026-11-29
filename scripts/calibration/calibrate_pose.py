@@ -26,6 +26,7 @@ MAX_OFF_CM = 6.0   # a placement that lands further than this from its tape posi
 
 
 def load_lens(cam):
+    """The camera matrix and lens distortion of one camera, from its lens calibration file."""
     with open(config.PROJECT_ROOT / "configs" / "calibration" / f"{cam}_lens.yaml") as f:
         lens = yaml.safe_load(f)
     return np.array(lens["camera_matrix"]), np.array(lens["distortion"])
@@ -64,6 +65,7 @@ def solve(world_points, image_points, camera_matrix, distortion):
     rvec, tvec = cv2.solvePnPRefineLM(world, image, camera_matrix, distortion, rvec, tvec)
 
     def rms(w, i):
+        """How many pixels the measured points are off from where the pose puts them, on average."""
         projected, _ = cv2.projectPoints(w.astype(np.float64), rvec, tvec, camera_matrix, distortion)
         return float(np.sqrt(np.mean(np.sum((projected.reshape(-1, 2) - i) ** 2, axis=1))))
 
@@ -90,6 +92,7 @@ def off_cm(world_points, image_points, camera_matrix, distortion):
 
 
 def main():
+    """Work out where each camera hangs from the board on the floor points, and save its pose."""
     board, detector = load_board()
     floor = config.load_config("floor_points")
     places = placements(floor)

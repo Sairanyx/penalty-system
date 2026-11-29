@@ -30,6 +30,7 @@ def read_detections(path):
 
 
 def main():
+    """Turn the car pixels of every camera into floor positions in metres, one world csv per camera."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--session", required=True, help="e.g. 2026-10-26_s07_laps")
     args = parser.parse_args()
