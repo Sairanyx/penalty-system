@@ -74,6 +74,7 @@ def rings_around_origin(mask):
 
 
 def disc(radius):
+    """A round brush of this radius in pixels, to grow or shrink masks evenly."""
     return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * radius + 1, 2 * radius + 1))
 
 
@@ -117,6 +118,7 @@ def to_metres(contour):
 
 
 def main():
+    """Find the tape and the centre line in an empty track recording and save them in configs/track.yaml."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--session", required=True, help="best an empty track recording, e.g. 2026-10-26_s01_empty_track")
     args = parser.parse_args()

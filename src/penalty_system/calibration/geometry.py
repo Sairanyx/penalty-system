@@ -9,7 +9,9 @@ from penalty_system.config import PROJECT_ROOT
 
 
 class Camera:
+    """One calibrated camera: its lens and where it hangs, to turn its pixels into floor positions."""
     def __init__(self, cam):
+        """Load the lens and pose files of this camera, for example cam1."""
         folder = PROJECT_ROOT / "configs" / "calibration"
         with open(folder / f"{cam}_lens.yaml") as f:
             lens = yaml.safe_load(f)

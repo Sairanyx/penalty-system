@@ -19,6 +19,7 @@ from penalty_system.calibration.board import find_corners, load_board, max_corne
 
 
 def main():
+    """Show how many board corners a video or camera sees, to check the board before calibrating."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--video", required=True, help="video file or rtsp url for the live check")
     args = parser.parse_args()

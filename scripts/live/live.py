@@ -398,6 +398,7 @@ def save_pictures(rows, session):
 
 
 def main():
+    """Run live from the terminal and show the lap maps in a window until q is pressed."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--session", help="play a finished recording at real speed")
     parser.add_argument("--follow", help="follow a recording that is still being made (its .mkv files)")

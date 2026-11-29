@@ -68,6 +68,7 @@ def save_page(name, title, lines, draw):
 
 
 def tiles_with_distances(axis):
+    """Page 1: the tile names, the start line and the distances from p1 to the edges."""
     draw_tiles(axis, style.TAPE_ORANGE)
     draw_start_line(axis)
     for x, y in [(0, TOP), (0, BOTTOM), (LEFT, 0), (RIGHT, 0)]:
@@ -78,6 +79,7 @@ def tiles_with_distances(axis):
 
 
 def tiles_with_boards(axis):
+    """Page 2: where the calibration board lay for each placement."""
     draw_tiles(axis, "#8A8A8A")
     floor = config.load_config("floor_points")
     chalk = chalk_positions(floor)
@@ -94,6 +96,7 @@ def tiles_with_boards(axis):
 
 
 def tiles_with_track(axis):
+    """Page 3: the tape, the centre line and the start line on the tiles."""
     draw_tiles(axis, "#8A8A8A")
     track = config.load_config("track")
     lines = [(track["centre_line"], "white")]
@@ -107,6 +110,7 @@ def tiles_with_track(axis):
 
 
 def main():
+    """Draw and save the three tile map pages."""
     style.use_tape_font()
     save_page("tile_map", "Track tiles", [
         f"Mats of {SIZE * 100:.0f} x {SIZE * 100:.0f} cm, named row letter + number, like G2.",
