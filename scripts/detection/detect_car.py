@@ -1,3 +1,10 @@
+"""Run YOLO on the available camera videos for one recording session.
+
+Each camera gets a CSV in the session's processed detections directory.
+The CSV stores image coordinates and timing for the calibration and fusion
+steps that follow.
+"""
+
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 
@@ -8,10 +15,11 @@ from ultralytics import YOLO
 from penalty_system import config
 from penalty_system.capture.session import read_session
 
-BATCH = 16       # frames given to YOLO at once
+BATCH = 16
 
 
 def parse_args():
+    """Read the session name and optional override for the model weights."""
     parser = argparse.ArgumentParser(description="Run YOLO car detection on a 4-camera session.")
     parser.add_argument("--session", type=str, required=True, help="Session folder name")
     parser.add_argument("--weights", type=str, default=str(config.PROJECT_ROOT / "models" / "weights.pt"), help="Path to YOLO model weights")
@@ -19,14 +27,22 @@ def parse_args():
 
 
 def detect_one_camera(cam_idx, video_path, csv_path, weights, flash_frame):
-    """Find the car in every frame of one camera from its flash on, and write it to a csv. Runs in its own thread."""
-    model = YOLO(weights)                     # every thread gets its own model, sharing one can mix up results
+    """Write the strongest YOLO detection per frame for one camera.
+
+    Start at the sync flash and keep the original video timestamps and
+    frame indices. Each row records the timestamp in milliseconds, the
+    box center in pixels, the frame index, and the detection confidence.
+    Frames without a detection have no row.
+    """
+    # Give each camera thread its own model instance.
+    model = YOLO(weights)
     cap = cv2.VideoCapture(str(video_path))
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 
+    # Skip pre-flash frames without running inference on them.
     for _ in range(flash_frame):
-        cap.grab()                            # before the flash nothing counts: read past it without YOLO
-    frame_idx = flash_frame                   # keep the real frame numbers, so the times stay right too
+        cap.grab()
+    frame_idx = flash_frame
 
     bar = tqdm(total=total - flash_frame, desc=f"  cam{cam_idx}", unit="frame", ncols=70, position=cam_idx - 1)
 
@@ -34,7 +50,6 @@ def detect_one_camera(cam_idx, video_path, csv_path, weights, flash_frame):
         f.write("time_ms,x,y,frame,confidence\n")
 
         while True:
-            # read up to 16 frames
             frames = []
             times = []
             while len(frames) < BATCH:
@@ -44,9 +59,9 @@ def detect_one_camera(cam_idx, video_path, csv_path, weights, flash_frame):
                 frames.append(frame)
                 times.append(cap.get(cv2.CAP_PROP_POS_MSEC))
             if not frames:
-                break                              # end of the video
+                break
 
-            # YOLO looks at all 16 frames in one go, much faster on the GPU. quantize=16 = faster, smaller numbers
+            # Batch inference lets the GPU process several frames per call.
             results = model(frames, imgsz=512, verbose=False, quantize=16)
 
             for r, time_ms in zip(results, times):
@@ -70,11 +85,12 @@ def detect_one_camera(cam_idx, video_path, csv_path, weights, flash_frame):
 
 
 def main():
+    """Resolve session paths and run detection for each available camera."""
     args = parse_args()
     session = args.session
 
     cfg = config.load_config()
-    raw_dir = config.raw_dir(cfg) / session    # uses DATA_DIR from .env if set
+    raw_dir = config.raw_dir(cfg) / session
     output_dir = config.processed_dir(cfg) / session / "detections"
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -84,7 +100,6 @@ def main():
 
     flash_frames = read_session(raw_dir).get("flash_frames") or {}
 
-    # the 4 cameras at the same time, one thread each
     with ThreadPoolExecutor(4) as pool:
         jobs = []
         for cam_idx in range(1, 5):
@@ -93,11 +108,13 @@ def main():
                 print(f"Warning: {video_path} not found, skipping cam{cam_idx}.")
                 continue
             csv_path = output_dir / f"cam{cam_idx}.csv"
-            flash_frame = flash_frames.get(f"cam{cam_idx}", 0)     # 0 when there is no flash, then from the start
+            # Start at frame zero if the session has no flash index for this camera.
+            flash_frame = flash_frames.get(f"cam{cam_idx}", 0)
             jobs.append(pool.submit(detect_one_camera, cam_idx, video_path, csv_path, args.weights, flash_frame))
 
+        # Re-raise worker errors before reporting that detection finished.
         for job in jobs:
-            job.result()                       # shows the error if a camera failed
+            job.result()
 
     print(f"\nAll detections complete. CSVs saved to {output_dir}")
 
