@@ -1,13 +1,18 @@
+"""Scan the extracted Video A frames with the original ArUco settings.
+
+Run from the repository root with JPEGs in data/processed/frames_video_a.
+The summary counts frames with any decoded marker and lists the IDs so
+you can check whether the car's roof marker, ID 0, was among them."""
+
 import cv2
 import glob
 import os
 
-# Initialize ArUco detector (DICT_4X4_50)
+# Use the same dictionary as the printed roof marker.
 dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
 parameters = cv2.aruco.DetectorParameters()
 detector = cv2.aruco.ArucoDetector(dictionary, parameters)
 
-# Grab all extracted frames from Video A
 frame_paths = sorted(glob.glob("data/processed/frames_video_a/*.jpg"))
 
 print(f"Scanning all {len(frame_paths)} frames...")
