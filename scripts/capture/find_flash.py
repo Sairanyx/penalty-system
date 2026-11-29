@@ -19,6 +19,11 @@ from penalty_system.capture import session
 from penalty_system.capture.flash import find_flash, frame_time_ms
 
 def main() -> int:
+    """Detect the sync flash in every cam*.mp4 of a session and save the frames to session.yaml.
+
+    With --set, skip detection and store the given CAM=FRAME values instead.
+    Returns 0 if all cameras were saved, 1 if any were unsure or no videos were found.
+    """
     ap = argparse.ArgumentParser()
     ap.add_argument("--session", required=True)
     ap.add_argument("--window", type=float, help="seconds from the start to search (default from config)")

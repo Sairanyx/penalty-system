@@ -135,10 +135,12 @@ def print_sync(sync):
 
 
 def play(name):
+    """Open playback.py for a session in a subprocess and wait until it is closed."""
     subprocess.run([sys.executable, str(Path(__file__).with_name("playback.py")), "--session", name])
 
 
 def do_extract(cfg, sdir, args) -> int:
+    """Cut jpg/png frames for a session and print where they went. Returns 0 on success, 1 on failure."""
     res = pipeline.extract_session(cfg, sdir, fps=args.fps, fmt=args.fmt,
                                    skip_after_s=args.skip_after, overwrite=args.overwrite)
     if res is None:
@@ -149,6 +151,10 @@ def do_extract(cfg, sdir, args) -> int:
 
 
 def main() -> int:
+    """Run the pipeline: record/import/open a run, find and verify flash frames, save, optionally cut frames.
+
+    Returns 0 on success, 1 on error or abort.
+    """
     ap = argparse.ArgumentParser()
     ap.add_argument("--session", help="process a run already in data/raw (skips recording)")
     ap.add_argument("--import", dest="import_files", nargs="+", metavar="PATH",

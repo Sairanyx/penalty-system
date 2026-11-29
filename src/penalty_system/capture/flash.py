@@ -14,6 +14,11 @@ from tqdm import tqdm
 _KERNEL = np.ones((3, 3), np.uint8)
 
 def _scores(video_path, window_s: float, mode: str, rise: int, bright_level: int):
+    """Score every frame in the first window_s seconds for how flash-like it looks.
+
+    Returns (scores, times_ms, fps, frames_read). Score is the share of the image (0..1)
+    that is a new bright blob ("torch") or the mean brightness rise ("lights").
+    """
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
         raise RuntimeError(f"cannot open {video_path}")

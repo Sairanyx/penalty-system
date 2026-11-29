@@ -27,6 +27,10 @@ log = logging.getLogger("vid_to_photos")
 
 
 def main() -> int:
+    """Extract frames from every cam*.mp4 in a session, aligned on the flash, and write an index CSV.
+
+    Returns 0 on success, 1 if videos or flash times are missing.
+    """
     cfg = config.load_config()
     fc = cfg["frames"]
 

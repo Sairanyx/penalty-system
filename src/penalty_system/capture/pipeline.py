@@ -323,6 +323,7 @@ def extract_session(cfg, sdir: Path, fps: float | None = None, fmt: str | None =
     log.info("Extracting %s fps, %s, from flash+%.1fs -> %s", fps, fmt, skip, out_root)
 
     def work(cam):
+        """Cut the frames of one camera, aligned on its flash. Returns (cam, rows)."""
         video = sdir / f"{cam}.mp4"
         flash_ms = fm.get(cam)
         if flash_ms is None:

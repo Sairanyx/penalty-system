@@ -20,6 +20,10 @@ from penalty_system.capture import session
 TILE_W, TILE_H = 640, 360
 
 def main() -> int:
+    """Play all cameras in a 2x2 grid, aligned on the flash frames from session.yaml (t = 0 is the flash).
+
+    Keys are listed in the module docstring. Returns 0 on exit.
+    """
     ap = argparse.ArgumentParser()
     ap.add_argument("--session", required=True)
     args = ap.parse_args()
@@ -41,6 +45,11 @@ def main() -> int:
     t_max = min(length[c] - 1 - flash[c] for c in cams)
 
     def frame(c, idx):
+        """Return frame idx of camera c, resized to a tile (black if past the end).
+
+        Reads forward from the current position and reopens the video when going back,
+        because seeking with CAP_PROP_POS_FRAMES is not frame-exact here.
+        """
         # jumping with CAP_PROP_POS_FRAMES is not frame-exact in these recordings,
         # so read forward from where we are (or start over when going back)
         if idx < pos[c]:
@@ -56,6 +65,7 @@ def main() -> int:
 
 
     def show(t):
+        """Draw the 2x2 grid for t frames from the flash, with camera and frame labels."""
         tiles = []
         for c in cams:
             tile = frame(c, flash[c] + t)
