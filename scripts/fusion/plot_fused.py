@@ -10,6 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from penalty_system import config, style
+from penalty_system.tiles import draw_tiles
 from tqdm import tqdm
 
 SPREAD_LABEL = "Camera spread (m)\nhow far apart the cameras saw the car, lower = they agree more"
@@ -33,6 +34,7 @@ def _track_lines(track: dict) -> list[tuple[list, str]]:
 
 
 def _draw_map(axis, rows: list[dict], track: dict, start_line) -> object | None:
+    draw_tiles(axis)                       # the floor tiles, light grey in the background
     for points, color in _track_lines(track):
         xs = [point[0] for point in points] + [points[0][0]]
         ys = [point[1] for point in points] + [points[0][1]]

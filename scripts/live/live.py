@@ -28,6 +28,7 @@ import numpy as np
 from ultralytics import YOLO
 
 from penalty_system import config, style
+from penalty_system.tiles import draw_tiles
 from penalty_system.calibration.geometry import Camera
 from penalty_system.fusion.fuse import fuse_positions
 from penalty_system.penalty.plot import PENALTY_CMAP
@@ -322,6 +323,7 @@ def draw_panels(panels, title, car=None):
     for i in range(len(panels)):
         panel_title, panel_rows = panels[i]
         axis = axes[0][i]
+        draw_tiles(axis)                   # the floor tiles, light grey in the background
         draw_track(axis, track, start_line)
         xs = []
         ys = []

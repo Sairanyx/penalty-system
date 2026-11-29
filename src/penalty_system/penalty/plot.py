@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 
 from penalty_system import style
+from penalty_system.tiles import draw_tiles
 
 
 PENALTY_CMAP = LinearSegmentedColormap.from_list(
@@ -41,6 +42,7 @@ def plot_penalties(
     """Save a track map with positions coloured by penalty and event starts."""
     style.use_tape_font()
     figure, axis = plt.subplots(figsize=(7, 9))
+    draw_tiles(axis)                       # the floor tiles, light grey in the background
     for points, color in _track_lines(track):
         xs = [point[0] for point in points] + [points[0][0]]
         ys = [point[1] for point in points] + [points[0][1]]
@@ -105,6 +107,7 @@ def plot_lap_penalties(
 
     for index, lap in enumerate(laps):
         axis = axes[index // columns][index % columns]
+        draw_tiles(axis)
         for points, color in _track_lines(track):
             xs = [point[0] for point in points] + [points[0][0]]
             ys = [point[1] for point in points] + [points[0][1]]
