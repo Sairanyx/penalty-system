@@ -10,9 +10,9 @@ Every camera picture is turned into a top view in metres, colour masks find the 
 
 Output: `configs/track.yaml` and the check picture below.
 
-![Track map check](images/track_map_check.png)
+![Track map check](images/track_map_check.jpg)
 
-![Top view from the calibrated cameras](images/top_view_calibrated.png)
+![Top view from the calibrated cameras](images/top_view_calibrated.jpg)
 
 The tape comes out 8.5 to 9 cm wide, like the real tape.
 
