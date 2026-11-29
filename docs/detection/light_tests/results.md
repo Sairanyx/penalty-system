@@ -2,6 +2,8 @@
 
 Evaluation of the YOLO car detection model (trained exclusively on bright-lighting frames) across six progressively darker lighting conditions (`light1` to `light6`).
 
+The tables are made with `uv run python scripts/detection/summarize_light_tests.py`, from the detections of the six sessions.
+
 ## Overall Summary (All Cameras Combined)
 
 | Session | Condition | Detections | Mean Conf | Median Conf | Below 0.6 Threshold |
