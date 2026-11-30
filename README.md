@@ -112,3 +112,7 @@ Copy `.env.example` to `.env` and set `CAMERA_PASSWORD` first. All commands: [do
 - Accuracy against known floor positions, and tape touches counted by a person, are still to be measured.
 - The penalty assumes the car points along the track and does not use its heading.
 - Next: score the simulator-trained models of RL class cars on the real track, and join our positions and penalties with the car's own steering and throttle into training data ([docs/next_steps.md](docs/next_steps.md)).
+
+## License
+
+[AGPL-3.0](LICENSE), the license of the YOLO library and model this project builds on. The Rajdhani font in `assets/fonts/` is under the [SIL Open Font License](assets/fonts/OFL.txt).
