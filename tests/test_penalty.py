@@ -96,6 +96,7 @@ class PenaltyScoringTests(unittest.TestCase):
                     "score.txt",
                     "track_events.png",
                     "track_events_laps.png",
+                    "track_cars.png",
                 },
             )
             self.assertGreater((output_directory / "track_events.png").stat().st_size, 0)
