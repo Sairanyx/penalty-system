@@ -207,6 +207,8 @@ def show_session(name):
     # live, saved while recording
     live_laps_picture = picture(folder / "live" / "laps.png", "Live, all laps side by side")
     live_all_picture = picture(folder / "live" / "all_laps.png", "Live, all laps on one map")
+    # the car drawn to scale
+    cars_picture = picture(folder / "penalties" / "track_cars.png", "Car to scale, whole run")
 
     score = (folder / "penalties" / "score.txt").read_text()
 
@@ -231,17 +233,18 @@ def show_session(name):
     lap_choice = gr.Dropdown(choices=laps, value=first_lap)
     events_table = gr.Dataframe(value=events, headers=events_header)
 
-    lap_path, lap_penalty, lap_live, lap_score = show_lap(name, first_lap)
+    lap_path, lap_penalty, lap_live, lap_score, lap_cars = show_lap(name, first_lap)
 
     return (path_picture, path_laps_picture, penalty_picture, penalty_laps_picture, score, events_table,
             lap_choice, lap_path, lap_penalty, lap_live, lap_score,
+            cars_picture, lap_cars,
             live_laps_picture, live_all_picture, downloads)
 
 
 def show_lap(name, lap):
-    """One lap: its car path, its penalties, its live map and its score."""
+    """One lap: its car path, its penalties, its live map, its score and the car to scale."""
     if not name or not lap:
-        return None, None, None, ""
+        return None, None, None, "", None
     folder = config.processed_dir() / name
     lap_folder = folder / "laps" / lap
     number = lap.replace("lap", "")        # lap1 -> 1, the live pictures are called lap_1.png
@@ -252,7 +255,8 @@ def show_lap(name, lap):
     lap_score = "Not made yet."
     if (lap_folder / "score.txt").exists():
         lap_score = (lap_folder / "score.txt").read_text()
-    return lap_path, lap_penalty, lap_live, lap_score
+    lap_cars = picture(lap_folder / "track_cars.png", "Car to scale, this lap")
+    return lap_path, lap_penalty, lap_live, lap_score, lap_cars
 
 
 def refresh_lists():
@@ -541,6 +545,13 @@ with gr.Blocks(title=NAME) as app:
                 lap_live_box = gr.Image(label="Live", height=PICTURE_HEIGHT)
             lap_score_box = gr.Textbox(label="Score of this lap", lines=6)
 
+            gr.Markdown("### Car to scale")
+            gr.Markdown("The car drawn every 60 cm in its direction of travel, coloured by penalty. "
+                        "The direction comes from the movement, it is not measured.")
+            with gr.Row():
+                cars_box = gr.Image(label="Car to scale, whole run", height=PICTURE_HEIGHT)
+                lap_cars_box = gr.Image(label="Car to scale, this lap", height=PICTURE_HEIGHT)
+
             gr.Markdown("### Live maps, saved while recording")
             live_laps_box = gr.Image(label="Live, all laps side by side", height=PICTURE_HEIGHT)
             live_all_box = gr.Image(label="Live, all laps on one map", height=PICTURE_HEIGHT)
@@ -586,9 +597,10 @@ with gr.Blocks(title=NAME) as app:
     session.change(show_session, inputs=session,
                    outputs=[path_box, path_laps_box, penalty_box, penalty_laps_box, score_box, events_box,
                             lap, lap_box, lap_penalty_box, lap_live_box, lap_score_box,
+                            cars_box, lap_cars_box,
                             live_laps_box, live_all_box, downloads_box])
     lap.input(show_lap, inputs=[session, lap],                            # only when you pick a lap yourself
-              outputs=[lap_box, lap_penalty_box, lap_live_box, lap_score_box])
+              outputs=[lap_box, lap_penalty_box, lap_live_box, lap_score_box, lap_cars_box])
     refresh.click(refresh_lists, outputs=[session, recorded])
     zip_button.click(show_zip, inputs=session, outputs=zip_box)
     run_tab.select(refresh_lists, outputs=[session, recorded])          # newest sessions every time a tab opens

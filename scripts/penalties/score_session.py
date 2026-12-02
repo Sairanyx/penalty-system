@@ -4,6 +4,7 @@ import argparse
 import csv
 
 from penalty_system import config
+from penalty_system.penalty.car_plot import plot_car_footprints
 from penalty_system.penalty.plot import plot_lap_penalties, plot_penalties
 from penalty_system.penalty.scoring import find_events, score_positions, summarize
 from penalty_system.tiles import tile_at
@@ -145,6 +146,8 @@ def main() -> None:
             f"Lap {lap}{suffix}, {session}",
             start_line,
         )
+        plot_car_footprints(track, lap_rows[lap], lap_events[lap], penalties["car"],
+                            lap_dir / "track_cars.png", f"Lap {lap}{suffix}, {session}", start_line)
 
     plot_lap_penalties(
         track,
@@ -158,6 +161,8 @@ def main() -> None:
     )
     _write_summary(output_dir / "score.txt", summary, lap_summaries, lap_numbers)
     plot_penalties(track, scored_rows, events, output_dir / "track_events.png", f"Whole run, {session}", start_line)
+    plot_car_footprints(track, scored_rows, events, penalties["car"], output_dir / "track_cars.png",
+                        f"Whole run, {session}", start_line)
     print(f"Scored {summary['rows']} rows ({summary['measured']} measured, {summary['unknown']} unknown)")
     print(f"Saved penalty outputs to {output_dir}")
 
