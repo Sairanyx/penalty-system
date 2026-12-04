@@ -22,7 +22,9 @@ flowchart TB
         FLASH --> DET["<b>3. Detect car</b><br/>YOLO26s, PyTorch, GPU<br/>→ detections/camN.csv, pixels"]
         DET --> WORLD["<b>4. Pixels to metres</b><br/>OpenCV, NumPy, calibration<br/>→ world/camN.csv, metres"]
         WORLD --> FUSE["<b>5. Fuse cameras</b><br/>40 ms grid, majority vote, laps<br/>Matplotlib for the picture<br/>→ fused.csv, fused_check.png"]
-        FUSE --> PEN["<b>6. Penalties</b><br/>Shapely, Matplotlib<br/>→ penalty.csv, events.csv,<br/>score.txt, track_events.png"]
+        FUSE --> PEN["<b>6. Penalties</b><br/>Shapely, Matplotlib<br/>→ penalty.csv, events.csv,<br/>score.txt, track_events.png,<br/>also per lap"]
+        LIVE["<b>Live, while recording</b><br/>every 2nd frame, own flash<br/>steps 3 to 6 right away<br/>→ live lap maps, live/positions_live.csv"]
+        REC --> LIVE
     end
 
     TRAIN --> DET
@@ -32,7 +34,18 @@ flowchart TB
 
 ## Commands
 
-Use the session name `run.py` prints, here `2026-11-17_s01_demo`.
+The easy way, everything in one go:
+
+| What | Command |
+|---|---|
+| The app: record, live, results | `uv run python scripts/app/app.py`, then open http://127.0.0.1:7860 |
+| Record and run all steps | `uv run python scripts/run_all.py --name demo --notes "3 laps"` |
+| All steps on a recorded session | `uv run python scripts/run_all.py --session 2026-11-17_s01_demo` (add `--from 4` to redo only steps 4 to 6) |
+| Live lap maps from a recording | `uv run python scripts/live/live.py --session 2026-11-17_s01_demo` |
+
+Old results are never overwritten, they are kept as `<session>_old_<date>_<time>`.
+
+Step by step, use the session name `run.py` prints, here `2026-11-17_s01_demo`.
 
 | Step | Command | Output |
 |---|---|---|
@@ -42,6 +55,6 @@ Use the session name `run.py` prints, here `2026-11-17_s01_demo`.
 | 4. Pixels to metres | `uv run python scripts/fusion/detections_to_world.py --session 2026-11-17_s01_demo` | `world/` |
 | 5. Fuse | `uv run python scripts/fusion/fuse_session.py --session 2026-11-17_s01_demo` | `fused.csv` |
 | 5. Fuse picture | `uv run python scripts/fusion/plot_fused.py --session 2026-11-17_s01_demo` | `fused_check.png` |
-| 6. Penalties | `uv run python scripts/penalties/score_session.py --session 2026-11-17_s01_demo` | `penalties/`: `penalty.csv`, `events.csv`, `score.txt`, `track_events.png` |
+| 6. Penalties | `uv run python scripts/penalties/score_session.py --session 2026-11-17_s01_demo` | `penalties/`: `penalty.csv`, `events.csv`, `score.txt`, `track_events.png`, `track_events_laps.png`, and per lap in `laps/lapN/` |
 
 Note: only one of the two record commands is needed. In the check window, `y` or `Enter` accepts, `1` to `4` redoes a camera, `p` plays the videos and `x` quits. The flash can also be checked later in the same window with `uv run python scripts/capture/run.py --session 2026-11-17_s01_demo --from verify`.

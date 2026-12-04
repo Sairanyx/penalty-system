@@ -3,6 +3,7 @@
 import logging
 from pathlib import Path
 import cv2
+from tqdm import tqdm
 
 log = logging.getLogger("frames")
 
@@ -29,8 +30,10 @@ def extract_frames(video_path: Path, out_dir: Path, fps: float, *, fmt: str = "j
         vfps = cap.get(cv2.CAP_PROP_FPS) or 30.0
         out_dir.mkdir(parents=True, exist_ok=True)
         idx = -1
+        bar = tqdm(total=int(cap.get(cv2.CAP_PROP_FRAME_COUNT)), desc=f"  Frames {video_path.stem}", unit="frame", ncols=70)
         while cap.grab():               
             idx += 1
+            bar.update(1)
             t = cap.get(cv2.CAP_PROP_POS_MSEC)
             if t <= 0 and idx > 0:
                 t = idx / vfps * 1000.0
@@ -47,6 +50,7 @@ def extract_frames(video_path: Path, out_dir: Path, fps: float, *, fmt: str = "j
             rows.append({"cam": video_path.stem, "frame_idx": idx, "video_ms": int(round(t)),
                          "flash_rel_ms": int(round(t - flash_ms)) if flash_ms is not None else "",
                          "filename": name})
+        bar.close()
         return rows
     finally:
         cap.release()

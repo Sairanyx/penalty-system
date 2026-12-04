@@ -18,6 +18,7 @@ import numpy as np
 
 from penalty_system import config
 from penalty_system.calibration.geometry import Camera
+from tqdm import tqdm
 
 CAMERAS = ["cam1", "cam2", "cam3", "cam4"]
 
@@ -29,6 +30,7 @@ def read_detections(path):
 
 
 def main():
+    """Turn the car pixels of every camera into floor positions in metres, one world csv per camera."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--session", required=True, help="e.g. 2026-10-26_s07_laps")
     args = parser.parse_args()
@@ -38,7 +40,7 @@ def main():
     height = config.load_config("penalties")["car"]["height_metres"] / 2
     (folder / "world").mkdir(parents=True, exist_ok=True)
 
-    for cam in CAMERAS:
+    for cam in tqdm(CAMERAS, desc="  Pixels to metres", unit="camera", ncols=70):
         path = folder / "detections" / f"{cam}.csv"
         if not path.exists():
             print(f"{cam}: no detections file, skipped")

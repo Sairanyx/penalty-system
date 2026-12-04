@@ -16,12 +16,30 @@ SMALL_W, SMALL_H = 320, 180
 ENTER = (10, 13)
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 
+# the track's colours, in OpenCV's order: blue, green, red
+WHITE = (255, 255, 255)
+ORANGE = (92, 140, 243)        # the orange tape, #F38C5C
+DARK = (44, 44, 43)            # the dark mats, #2B2C2C
+GREY = (104, 104, 100)         # the grey mats, #646868
+RED = (70, 70, 220)            # only for "not marked"
+
+
+def _text(img, text, x, y, colour=WHITE, size=0.7):
+    """Text on a dark box, so it can be read on top of any camera picture."""
+    if text == "":
+        return
+    (w, h), base = cv2.getTextSize(text, FONT, size, 2)
+    cv2.rectangle(img, (x - 6, y - h - 8), (x + w + 6, y + base + 4), DARK, -1)
+    cv2.putText(img, text, (x, y), FONT, size, colour, 2, cv2.LINE_AA)
+
 
 def _blank(w: int = TILE_W, h: int = TILE_H):
+    """Black placeholder image of size w x h."""
     return np.zeros((h, w, 3), np.uint8)
 
 
 class _Cam:
+    """One opened video with frame-by-frame reading that avoids unneeded seeks."""
     def __init__(self, path: Path):
         self.cap = cv2.VideoCapture(str(path))
         if not self.cap.isOpened():
@@ -30,6 +48,7 @@ class _Cam:
         self._pos = -1
 
     def read(self, n: int, w: int, h: int):
+        """Return frame n (clamped to the video) resized to w x h, or a black image if it can't be read."""
         n = max(0, min(self.length - 1, n))
         if self._pos != n:                      # sequential reads need no seek
             self.cap.set(cv2.CAP_PROP_POS_FRAMES, n)
@@ -38,10 +57,12 @@ class _Cam:
         return cv2.resize(f, (w, h)) if ok else _blank(w, h)
 
     def release(self):
+        """Close the video."""
         self.cap.release()
 
 
 def _close(objs, window):
+    """Release all _Cam objects in the dict and close the OpenCV window."""
     for o in objs.values():
         o.release()
     cv2.destroyWindow(window)
@@ -72,33 +93,34 @@ def edit_flash(sdir: Path, cams: list[str], start: dict[str, int] | None = None,
     win = "Pick flash frames"
 
     def tile(c):
+        """Return a copy of camera c's tile at its current position, re-reading only when it changed."""
         if c not in cache or cache[c][0] != pos[c]:
             cache[c] = (pos[c], objs[c].read(pos[c], TILE_W, TILE_H))
         return cache[c][1].copy()
 
     def render():
+        """Draw the 2x2 grid with labels, flash marks, the active-camera border and the help/status lines."""
         tiles = []
         for i, c in enumerate(cams):
             t = tile(c)
             here = mark[c] is not None and mark[c] == pos[c]
             label = f"[{i + 1}] {c}  frame {pos[c]}/{objs[c].length - 1}"
-            cv2.putText(t, label, (10, 25), FONT, 0.7, (0, 255, 0), 2)
+            _text(t, label, 14, 30)
             if mark[c] is not None:
-                cv2.putText(t, f"FLASH = {mark[c]}" + ("  (this frame)" if here else ""),
-                            (10, 55), FONT, 0.7, (0, 200, 255), 2)
+                _text(t, f"FLASH = {mark[c]}" + ("  (this frame)" if here else ""), 14, 66, ORANGE)
             else:
-                cv2.putText(t, "not marked", (10, 55), FONT, 0.7, (0, 0, 255), 2)
+                _text(t, "not marked", 14, 66, RED)
             if c == act:
-                cv2.rectangle(t, (0, 0), (TILE_W - 1, TILE_H - 1), (0, 255, 255), 5)
+                cv2.rectangle(t, (0, 0), (TILE_W - 1, TILE_H - 1), ORANGE, 5)      # the camera you are moving
             elif here:
-                cv2.rectangle(t, (0, 0), (TILE_W - 1, TILE_H - 1), (0, 200, 0), 3)
+                cv2.rectangle(t, (0, 0), (TILE_W - 1, TILE_H - 1), GREY, 3)
             tiles.append(t)
         while len(tiles) < 4:
             tiles.append(_blank())
         grid = np.vstack([np.hstack(tiles[:2]), np.hstack(tiles[2:4])])
-        cv2.putText(grid, "1-4 cam | a/d +-1 | s/w +-10 | n/p candidates | f = mark flash | Enter = confirm | x = cancel",
-                    (10, grid.shape[0] - 38), FONT, 0.55, (0, 255, 255), 2)
-        cv2.putText(grid, status, (10, grid.shape[0] - 12), FONT, 0.6, (0, 0, 255), 2)
+        _text(grid, "1-4 cam | a/d +-1 | s/w +-10 | n/p candidates | f = mark flash | Enter = confirm | x = cancel",
+              14, grid.shape[0] - 44, WHITE, 0.55)
+        _text(grid, status, 14, grid.shape[0] - 14, ORANGE, 0.6)
         cv2.imshow(win, grid)
 
     result = None
@@ -159,13 +181,16 @@ def verify_flash(sdir: Path, frames: dict[str, int], offsets=(-1, 0, 1)) -> str:
                 n = frames[c] + o
                 t = objs[c].read(n, SMALL_W, SMALL_H) if n >= 0 else _blank(SMALL_W, SMALL_H)
                 label = f"[{i + 1}] {c} {n}" + ("  <FLASH" if o == 0 else "")
-                cv2.putText(t, label, (6, 20), FONT, 0.55, (0, 255, 0) if o == 0 else (200, 200, 200), 2)
+                if o == 0:
+                    _text(t, label, 10, 24, ORANGE, 0.55)          # the flash frame
+                else:
+                    _text(t, label, 10, 24, WHITE, 0.55)
                 tiles.append(t)
             rows.append(np.hstack(tiles))
         grid = np.vstack(rows)
         bar = _blank(grid.shape[1], 40)
-        cv2.putText(bar, "y/Enter = OK | e = edit all | 1-4 = redo camera | p = playback | x = quit",
-                    (8, 26), FONT, 0.55, (0, 255, 255), 2)
+        bar[:] = DARK
+        _text(bar, "y/Enter = OK | e = edit all | 1-4 = redo camera | p = playback | x = quit", 10, 26, WHITE, 0.55)
         cv2.imshow(win, np.vstack([grid, bar]))
         while True:
             k = cv2.waitKey(0) & 0xFF

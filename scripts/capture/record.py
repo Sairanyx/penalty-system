@@ -29,6 +29,10 @@ log = logging.getLogger("record")
 
 
 def main() -> int:
+    """Record all cameras in parallel until Enter, Ctrl+C or --duration, then write session.yaml.
+
+    Returns 0 if every camera was saved cleanly, 1 on any error.
+    """
     ap = argparse.ArgumentParser()
     ap.add_argument("--name", default="", help="optional suffix for the session folder")
     ap.add_argument("--notes", default="", help="what is recorded")
@@ -74,6 +78,7 @@ def main() -> int:
     stop = threading.Event()
 
     def wait_for_enter():
+        """Block on stdin in a background thread and set `stop` when Enter is pressed."""
         try:
             input()
         except EOFError:

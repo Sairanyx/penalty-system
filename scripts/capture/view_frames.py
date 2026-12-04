@@ -23,6 +23,10 @@ TILE_W, TILE_H = 640, 360
 
 
 def main() -> int:
+    """Open a 2x2 viewer of the same frame number across all cam*.mp4 in a session.
+
+    Step through with the keys listed in the module docstring. Returns 0 on exit.
+    """
     ap = argparse.ArgumentParser()
     ap.add_argument("--session", required=True)
     ap.add_argument("--frame", type=int, default=0)
@@ -35,6 +39,7 @@ def main() -> int:
     caps = [cv2.VideoCapture(str(p)) for p in paths]
 
     def show(n):
+        """Draw frame n of every camera into one tiled window, labelled with camera and frame number."""
         tiles = []
         for p, cap in zip(paths, caps):
             cap.set(cv2.CAP_PROP_POS_FRAMES, n)

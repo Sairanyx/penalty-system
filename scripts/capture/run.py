@@ -24,6 +24,7 @@ import logging
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
@@ -31,19 +32,19 @@ from penalty_system import config
 from penalty_system.capture import manual, pipeline, session
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper(),
-                    format="%(asctime)s | %(levelname)-7s | %(message)s", datefmt="%H:%M:%S")
+                    format="  %(message)s")      # short and indented, like the steps in run_all.py
 log = logging.getLogger("run")
 
 
 def ask_unsure(cam: str, cands: list[dict]):
     """Terminal prompt for one unsure camera -> ("pick", frame) | ("manual", None) | ("skip", None)."""
-    print(f"\n{cam}: " + ("UNSURE" if cands else "nothing found"))
+    print(f"\n  {cam}: " + ("UNSURE" if cands else "nothing found"))
     for i, x in enumerate(cands, 1):
-        print(f"  [{i}] frame {x['frame']} ({x['ms'] / 1000:.2f}s, score {x['score'] * 100:.2f})")
+        print(f"    [{i}] frame {x['frame']} ({x['ms'] / 1000:.2f}s, score {x['score'] * 100:.2f})")
     hint = f"[1-{len(cands)}] pick  [Enter] = 1  " if cands else ""
     hint += "[m] manual  [s] skip camera  [q] abort"
     while True:
-        a = input(f"  {hint}: ").strip().lower()
+        a = input(f"    {hint}: ").strip().lower()
         if a == "" and cands:
             return "pick", cands[0]["frame"]
         if a.isdigit() and 1 <= int(a) <= len(cands):
@@ -63,6 +64,8 @@ def run_editor(sdir, cams, start, preset, cand_frames, active=None):
                                 candidates=cand_frames, active=active)
         if res is not None:
             return res
+        if not sys.stdin.isatty():             # started from the app: closing the window means abort
+            return None
         if input("Editor cancelled. [r] retry / [q] abort: ").strip().lower() != "r":
             return None
 
@@ -76,16 +79,28 @@ def collect_frames(cfg, sdir, cams, args):
     if args.manual:
         manual_cams, interactive, preset = list(cams), True, dict(saved)
     else:
-        print(f"Searching the flash in {len(cams)} videos...")
+        print(f"  Searching the flash in {len(cams)} videos...")
+        search_start = time.time()
         sure, cands = pipeline.detect_flash(cfg, sdir, args.window, args.mode)
+        print()
+        print(f"  Flash search took {time.time() - search_start:.1f} s\n")
         picked.update(sure)
         for c in cams:
             if c in sure:
-                print(f"{c}: frame {sure[c]}")
+                print(f"  {c}: flash at frame {sure[c]}")
         for c in cams:
             if c in sure:
                 continue
+            frame = pipeline.pick_by_time(sdir, sure, cands, c)
+            if frame is not None:
+                picked[c] = frame
+                print(f"  {c}: flash at frame {frame} (was unsure, picked by time: it matches the other cameras)")
+                continue
             interactive = True
+            if not sys.stdin.isatty():         # started from the app: no terminal to type in, so open the window
+                print(f"  {c}: flash unsure, opening the window to pick it")
+                manual_cams.append(c)
+                continue
             kind, fr = ask_unsure(c, cands.get(c, []))
             if kind == "pick":
                 picked[c] = fr
@@ -106,30 +121,40 @@ def collect_frames(cfg, sdir, cams, args):
 
 
 def print_sync(sync):
+    """How close together the cameras saw the flash, measured with the laptop clock."""
     if sync is None:
-        print("Sync check: not available (no ffmpeg_start in session.yaml)")
+        print("\n  Sync check: not available for imported videos")
         return
-    offs = ", ".join(f"{c} {v:+.0f}ms" for c, v in sorted(sync["offsets_ms"].items()))
-    print(f"Sync check: spread {sync['spread_ms']:.0f} ms  ({offs})")
-    if not sync["ok"]:
-        print("  WARNING: cameras disagree on the flash time - one of the frames is probably wrong")
+    print(f"\n  Sync check: the cameras saw the flash within {sync['spread_ms']:.0f} ms of each other")
+    for cam in sorted(sync["offsets_ms"]):
+        print(f"    {cam}  {sync['offsets_ms'][cam]:+.0f} ms")
+    if sync["ok"]:
+        print("  OK")
+    else:
+        print("  WARNING: one camera is far off, its flash frame is probably wrong")
 
 
 def play(name):
+    """Open playback.py for a session in a subprocess and wait until it is closed."""
     subprocess.run([sys.executable, str(Path(__file__).with_name("playback.py")), "--session", name])
 
 
 def do_extract(cfg, sdir, args) -> int:
+    """Cut jpg/png frames for a session and print where they went. Returns 0 on success, 1 on failure."""
     res = pipeline.extract_session(cfg, sdir, fps=args.fps, fmt=args.fmt,
                                    skip_after_s=args.skip_after, overwrite=args.overwrite)
     if res is None:
         return 1
-    print(f"\nFrames: {config.processed_dir(cfg) / sdir.name / 'training' / 'all'}  "
+    print(f"\n  Frames: {config.processed_dir(cfg) / sdir.name / 'training' / 'all'}  "
           + ", ".join(f"{c}: {len(r)}" for c, r in res.items()))
     return 0
 
 
 def main() -> int:
+    """Run the pipeline: record/import/open a run, find and verify flash frames, save, optionally cut frames.
+
+    Returns 0 on success, 1 on error or abort.
+    """
     ap = argparse.ArgumentParser()
     ap.add_argument("--session", help="process a run already in data/raw (skips recording)")
     ap.add_argument("--import", dest="import_files", nargs="+", metavar="PATH",
@@ -199,9 +224,12 @@ def main() -> int:
             return 1
 
     # 3. sanity check + verify
+    last_checked = None
     while True:
-        sync = pipeline.check_sync(sdir, frames)
-        print_sync(sync)
+        if frames != last_checked:                 # only check again when the flash frames changed
+            sync = pipeline.check_sync(sdir, frames)
+            print_sync(sync)
+            last_checked = dict(frames)
         if args.yes and not interactive and (sync is None or sync["ok"]):
             break
         decision = manual.verify_flash(sdir, frames)
@@ -223,11 +251,10 @@ def main() -> int:
 
     # 4. save
     ff = pipeline.save_flash(sdir, frames)
-    print(f"\nSaved to {sdir / 'session.yaml'}: {ff}")
+    print(f"\n  Saved to {sdir / 'session.yaml'}: {ff}")
 
     # 5. cut frames, only when asked for
     if not args.extract:
-        print(f"Next: uv run python scripts/detection/detect_car.py --session {name}")
         return 0
     return do_extract(cfg, sdir, args)
 

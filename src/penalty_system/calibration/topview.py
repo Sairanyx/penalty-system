@@ -24,6 +24,7 @@ def pixel_to_metres(cols, rows):
 
 
 def metres_to_pixel(x, y):
+    """Floor x, y in metres -> top view pixel positions, the opposite of pixel_to_metres."""
     return (np.asarray(x) - X_RANGE[0]) / RES, (Y_RANGE[1] - np.asarray(y)) / RES
 
 

@@ -126,8 +126,8 @@ def record_session(cfg, suffix: str = "", notes: str = "", duration: float | Non
             time.sleep(0.3)
     except KeyboardInterrupt:
         log.warning("Ctrl+C - stopping cleanly")
-
-    log.info("Stopping...")
+    log.info("Recorded for %.1f s", time.time() - t0)
+    log.info("Stopping...\n")
     for r in recorders:
         r.request_stop()
     for r in recorders:
@@ -137,7 +137,8 @@ def record_session(cfg, suffix: str = "", notes: str = "", duration: float | Non
     for r in recorders:
         if r.remux():
             video[r.cam_id] = {k: v for k, v in video_info(str(r.mp4), cfg["recording"]["ffprobe"]).items() if v}
-            log.info("[%s] %s", r.cam_id, video[r.cam_id])
+            info = video[r.cam_id]
+            log.info("%s   %s x %s   %.1f fps   %.1f s", r.cam_id, info["width"], info["height"], info["fps"], info["duration_s"])
         else:
             ok_all = False
 
@@ -152,7 +153,7 @@ def record_session(cfg, suffix: str = "", notes: str = "", duration: float | Non
         "flash_frames": None,
         "flash_ms": None,
     })
-    log.info("Saved to %s", sdir)
+    log.info("Saved to %s\n", sdir)
     return sdir, ok_all
 
 
@@ -213,6 +214,33 @@ def check_sync(sdir: Path, frames: dict[str, int], max_spread_ms: float = 1500.0
     spread = max(wall.values()) - min(wall.values())
     return {"offsets_ms": {c: w - med for c, w in wall.items()},
             "spread_ms": spread, "ok": spread <= max_spread_ms}
+
+
+def pick_by_time(sdir, sure, cands, cam, max_off_ms=1000):
+    """For an unsure camera: pick the flash candidate that happened at the same real moment
+    as the flash in the sure cameras. Real moment = when the camera started recording
+    (ffmpeg_start in session.yaml) + the time in the video. Returns a frame, or None to ask."""
+    starts = session.read_session(sdir).get("ffmpeg_start") or {}
+    if cam not in starts or len(sure) == 0:
+        return None                       # imported videos have no start times
+
+    # the real moment of the flash, from the sure cameras
+    moments = []
+    for other in sure:
+        start = datetime.fromisoformat(str(starts[other])).timestamp() * 1000
+        moments.append(start + cands[other][0]["ms"])
+    flash_moment = statistics.median(moments)
+
+    # the candidates of the unsure camera that happened at about that moment
+    start = datetime.fromisoformat(str(starts[cam])).timestamp() * 1000
+    close = []
+    for c in cands[cam]:
+        if abs(start + c["ms"] - flash_moment) <= max_off_ms:
+            close.append(c["frame"])
+
+    if len(close) == 1:
+        return close[0]
+    return None                           # none or more than one close: ask
 
 
 def import_session(cfg, sources: list[str], suffix: str = "", notes: str = "",
@@ -295,6 +323,7 @@ def extract_session(cfg, sdir: Path, fps: float | None = None, fmt: str | None =
     log.info("Extracting %s fps, %s, from flash+%.1fs -> %s", fps, fmt, skip, out_root)
 
     def work(cam):
+        """Cut the frames of one camera, aligned on its flash. Returns (cam, rows)."""
         video = sdir / f"{cam}.mp4"
         flash_ms = fm.get(cam)
         if flash_ms is None:

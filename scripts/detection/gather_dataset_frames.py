@@ -1,3 +1,10 @@
+"""Collect extracted camera frames for YOLO annotation.
+
+Run from the repository root with the shared OneDrive data folder mounted
+at the path below. The script samples up to 25 JPEGs per camera in each
+selected session and copies them into data/raw_annotation_pool.
+"""
+
 import os
 import glob
 import shutil
@@ -14,6 +21,7 @@ print(f"Reading frames from: {processed_dir}")
 out_dir = "data/raw_annotation_pool"
 os.makedirs(out_dir, exist_ok=True)
 
+# Include normal driving, drifting, boundary contact, and off-track footage.
 sessions = [
     "s01_track2_centre",
     "s02_track2_drift",
@@ -44,9 +52,11 @@ for session in sessions:
         if not images:
             continue
 
+        # Space samples through the sorted frames. Short sequences use every frame.
         step = max(1, len(images) // SAMPLES_PER_CAM)
         selected = images[::step][:SAMPLES_PER_CAM]
 
+        # Keep the source session and camera in each name when pooling the files.
         for img_path in selected:
             dest_name = f"{session_name}_{cam}_{os.path.basename(img_path)}"
             shutil.copy2(img_path, os.path.join(out_dir, dest_name))

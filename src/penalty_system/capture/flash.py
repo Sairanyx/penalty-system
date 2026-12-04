@@ -9,16 +9,25 @@ mode "lights": the whole room gets brighter. Looks for the share of pixels that
 
 import cv2
 import numpy as np
+from tqdm import tqdm
 
 _KERNEL = np.ones((3, 3), np.uint8)
 
 def _scores(video_path, window_s: float, mode: str, rise: int, bright_level: int):
+    """Score every frame in the first window_s seconds for how flash-like it looks.
+
+    Returns (scores, times_ms, fps, frames_read). Score is the share of the image (0..1)
+    that is a new bright blob ("torch") or the mean brightness rise ("lights").
+    """
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
         raise RuntimeError(f"cannot open {video_path}")
     try:
         fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
         limit = int(window_s * fps)
+        line = int(str(video_path.stem)[-1]) - 1        # cam1 -> line 0, cam2 -> line 1 ...
+        frames_in_video = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        bar = tqdm(total=min(limit, frames_in_video), desc=f"  Flash {video_path.stem}", unit="frame", position=line, ncols=70)
         hist, scores, times = [], [], []
         idx = 0
         while idx < limit:
@@ -45,6 +54,8 @@ def _scores(video_path, window_s: float, mode: str, rise: int, bright_level: int
             scores.append(s)
             times.append(t)
             idx += 1
+            bar.update(1)
+        bar.close()
         return scores, times, fps, idx
     finally:
         cap.release()

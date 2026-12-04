@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONFIGS = PROJECT_ROOT / "configs"
 load_dotenv(PROJECT_ROOT / ".env")
+os.environ.setdefault("QT_LOGGING_RULES", "*=false")   # hide Qt's font and wayland warnings when an OpenCV window opens
 
 
 @lru_cache(maxsize=None)

@@ -65,7 +65,7 @@ class PenaltyScoringTests(unittest.TestCase):
                 "w", newline="", encoding="utf-8-sig"
             ) as stream:
                 writer = csv.DictWriter(
-                    stream, fieldnames=("time_ms", "x_m", "y_m", "status")
+                    stream, fieldnames=("time_ms", "x_m", "y_m", "status", "lap")
                 )
                 writer.writeheader()
                 writer.writerow(
@@ -74,10 +74,11 @@ class PenaltyScoringTests(unittest.TestCase):
                         "x_m": centre_x,
                         "y_m": centre_y,
                         "status": "measured",
+                        "lap": 0,
                     }
                 )
                 writer.writerow(
-                    {"time_ms": 40, "x_m": "", "y_m": "", "status": "unknown"}
+                    {"time_ms": 40, "x_m": "", "y_m": "", "status": "unknown", "lap": 1}
                 )
 
             with (
@@ -89,7 +90,14 @@ class PenaltyScoringTests(unittest.TestCase):
             output_directory = session_directory / "penalties"
             self.assertEqual(
                 {path.name for path in output_directory.iterdir()},
-                {"penalty.csv", "events.csv", "score.txt", "track_events.png"},
+                {
+                    "penalty.csv",
+                    "events.csv",
+                    "score.txt",
+                    "track_events.png",
+                    "track_events_laps.png",
+                    "track_cars.png",
+                },
             )
             self.assertGreater((output_directory / "track_events.png").stat().st_size, 0)
             with (output_directory / "penalty.csv").open(
@@ -101,6 +109,17 @@ class PenaltyScoringTests(unittest.TestCase):
             self.assertEqual(output_rows[0]["penalty"], "0.0")
             self.assertEqual(output_rows[1]["level"], "unknown")
             self.assertEqual(output_rows[1]["penalty"], "")
+            self.assertEqual(output_rows[0]["lap"], "0")
+            self.assertEqual(output_rows[1]["lap"], "1")
+            self.assertTrue((session_directory / "laps" / "lap0" / "penalty.csv").exists())
+            self.assertTrue((session_directory / "laps" / "lap1" / "penalty.csv").exists())
+            self.assertTrue((output_directory / "track_events_laps.png").stat().st_size > 0)
+
+    def test_mean_penalty_of_one_lap_is_correct(self):
+        rows = [_row(0, 0.455), _row(40, 0.455), _row(80, 0.455)]
+        scored = score_positions(rows, TRACK, PENALTIES)
+        summary = summarize(scored, [])
+        self.assertAlmostEqual(summary["mean_penalty"], 10.0)
 
     def test_drift_and_tape_levels_follow_configured_thresholds(self):
         rows = [

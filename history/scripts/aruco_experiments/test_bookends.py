@@ -1,3 +1,10 @@
+"""Look for the roof marker near the beginning and end of Video A.
+
+Run from the repository root with extracted frames 1–3 and 106–108 in
+data/processed/frames_video_a. These frames were picked because the car
+was likely to be still. The script reports the first decoded ID and its
+dictionary, if any."""
+
 import cv2
 
 dict_types = [
@@ -15,6 +22,7 @@ target_frames = [
     "data/processed/frames_video_a/frame_0108.jpg",
 ]
 
+# Let small marker candidates through the perimeter filter.
 params = cv2.aruco.DetectorParameters()
 params.minMarkerPerimeterRate = 0.005
 

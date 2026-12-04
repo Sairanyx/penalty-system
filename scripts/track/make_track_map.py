@@ -5,7 +5,7 @@ Track map: the orange and white tape as lines in metres, from the calibrated cam
 
 Best with a recording of the empty track. With a driving session the median of frames
 spread over the session removes the car.
-Result: configs/track.yaml and docs/calibration/images/track_map_check.png
+Result: configs/track.yaml and docs/calibration/images/track_map_check.jpg
 """
 
 import argparse
@@ -74,6 +74,7 @@ def rings_around_origin(mask):
 
 
 def disc(radius):
+    """A round brush of this radius in pixels, to grow or shrink masks evenly."""
     return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * radius + 1, 2 * radius + 1))
 
 
@@ -117,6 +118,7 @@ def to_metres(contour):
 
 
 def main():
+    """Find the tape and the centre line in an empty track recording and save them in configs/track.yaml."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--session", required=True, help="best an empty track recording, e.g. 2026-10-26_s01_empty_track")
     args = parser.parse_args()
@@ -168,8 +170,8 @@ def main():
         p = np.array(points)
         cols, rows = metres_to_pixel(p[:, 0], p[:, 1])
         cv2.polylines(check, [np.column_stack([cols, rows]).astype(np.int32)], True, colour, 2)
-    cv2.imwrite(str(config.PROJECT_ROOT / "docs" / "calibration" / "images" / "track_map_check.png"), check)
-    print("Saved configs/track.yaml and docs/calibration/images/track_map_check.png")
+    cv2.imwrite(str(config.PROJECT_ROOT / "docs" / "calibration" / "images" / "track_map_check.jpg"), check)
+    print("Saved configs/track.yaml and docs/calibration/images/track_map_check.jpg")
     for name in ["outer_boundary", "inner_boundary"]:
         for edge, points in track[name].items():
             print(f"  {name} {edge}: {len(points)} points")
