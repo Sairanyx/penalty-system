@@ -1,38 +1,45 @@
-# Penalty rules. One penalty per row of fused.csv, so one every 40 ms.
+# Penalty rules.
+# One penalty per row of fused.csv so one every 40 ms.
 # The penalty is meant as the reward signal for training the autonomous car
-# from recorded runs, so every row counts and a higher penalty is worse.
-# First team proposal 2026-11-02, tune freely. All distances are in metres.
+# from recorded runs so every row counts and a higher penalty is worse.
+# All distances are in metres.
 
 version: 2
 
 # Car centre between the white line and the moment a wheel reaches the tape.
-# f = how much of the free room is used: 0 on the white line, 1 when a wheel touches the tape.
+# f = how much of the free room is used: 0 on the white line and 1 when a wheel touches the tape.
 # penalty = drift_max * f ** drift_power
+
 drift:
   drift_max: 40
-  drift_power: 2              # 2 = small near the middle, grows fast near the tape
+  drift_power: 2              # 2 = small near the middle and it grows fast near the tape
 
 # Fixed penalty per row once a wheel reaches the orange tape.
-# near wheel = the wheel closest to the tape, far wheel = the other one.
+# near wheel = the wheel closest to the tape and far wheel = the other one.
+
 levels:
   near_on_tape: 50            # near wheel on the tape
   near_past_tape: 65          # near wheel past the far edge of the tape
   far_on_tape: 75             # far wheel on the tape too
-  off_track: 100              # far wheel past the far edge, the whole car is off
+  off_track: 100              # far wheel past the far edge and the whole car is off
 
-# events.csv groups rows of 50 or more into events, for people to read.
+# events.csv groups rows of 50 or more into events. Mainly for users quick view.
 # It does not change the per row penalty.
+
 events:
   exit_margin_metres: 0.02    # an event ends once the car is this far back from the tape
   min_clear_seconds: 0.5      # and stays there this long
 
-# Car dimensions, measured 2026-10-26. Boundary contact is the car's edge, not its centre.
-# Wheel spacing is adjustable, so remeasure if anyone changes the setup.
+# Car dimensions.
+# Boundary contact is the car's edge! Not its centre.
+# Wheel spacing is adjustable so remember to remeasure if anyone changes it.
+
 car:
   length_metres: 0.375        # front to back
-  body_width_metres: 0.14     # not remeasured yet
+  body_width_metres: 0.14     # not used by the code, the wheels touch the tape
   track_width_metres: 0.18    # outer wheel to outer wheel
   height_metres: 0.07         # floor to roof
 
   # Wheels are wider than the body and are what touch the floor.
+
   contact_width_metres: 0.18  # same as track_width_metres: the wheels touch the tape

@@ -1,18 +1,18 @@
 # Floor calibration measurements (measuring tape), see docs/calibration/floor_calibration.md
-# O = p1 A is the origin. R is on the -y axis. x towards the p7 side, y towards the cam1/cam2 end.
+# O = p1 A is the origin. R is on the -y axis. x towards the p7 side and y towards the cam1/cam2 end.
 # The chalk marks are at the corners of the whole plate. The pattern starts `border` metres inside.
 
 o_to_r: 3.0
 
-border:            # measured with a ruler 2026-10-26. Plate 0.84 x 0.595 m, pattern 0.72 x 0.54 m
-  along: 0.06      # along the edge A -> B
-  across: 0.03     # from the edge A -> B into the board
+border:            # measured with a measuring tape. Plate 0.84 x 0.595 m and pattern 0.72 x 0.54 m
+  along: 0.06      # along the edge A to B
+  across: 0.03     # from the edge A to B into the board
 
-placements: [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13]   # p9-p13 added 2026-10-26 at the camera seams
+placements: [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13]
 
 # name: [from O, from R, side]   side: +1 = p7 side (+x), -1 = p8 side (-x), 0 = on the line
 marks:
-  p1 B: [0.85, 2.15, 0]       # chalk mark slightly outside the plate corner
+  p1 B: [0.85, 2.15, 0]
   p2 A: [2.33, 1.39, 1]
   p2 B: [3.09, 1.04, 1]
   p3 A: [2.45, 1.615, -1]
@@ -29,7 +29,7 @@ marks:
   p8 B: [1.75, 2.28, -1]
   p9 A: [2.23, 1.21, -1]
   p9 B: [2.635, 1.88, -1]
-  p10 A: [1.085, 4.081, 1]     # measured 4.09. A is almost on the O-R line, where 1 cm in "from R" moves x by 9 cm. 4.081 makes A-B 0.84 m
+  p10 A: [1.085, 4.081, 1]    # measured 4.09, set to 4.081 so A to B is 0.84 m
   p10 B: [1.315, 4.15, -1]
   p11 A: [1.955, 2.02, 1]
   p11 B: [1.52, 1.63, 1]

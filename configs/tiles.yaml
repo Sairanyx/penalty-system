@@ -2,13 +2,15 @@
 # Seen from above with the cam1 / cam2 end at the top:
 #   rows A to I go from the cam1 / cam2 end towards R (world -y),
 #   columns count from the p7 side (world +x) towards the p8 side.
-# Distances are in metres from p1, the world origin.
+# Distances are in metres from p1 A, the world origin (marked with chalk and a hole on the floor).
+
 
 tile_size: 0.6
-top_y: 2.43        # top edge of row A, measured
-right_x: 1.67      # right edge of column 1 (p7 side), measured
+top_y: 2.43        # top edge of row A
+right_x: 1.67      # right edge of column 1 (p7 side)
 
-# per row: the column of its tile 1, and how many tiles it has
+# per row: the column of its tile 1 and how many tiles it has
+
 rows:
   A: {first_column: 1, tiles: 4}
   B: {first_column: 1, tiles: 5}
@@ -21,5 +23,6 @@ rows:
   I: {first_column: 2, tiles: 5}   # I1 sits under G2
 
 # tiles that are cut
+
 bottom_half: [B5]     # only the half next to row C is there
-top_left_half: [G1]   # cut diagonally, only the top-left triangle is there
+top_left_half: [G1]   # cut diagonally so only the top-left triangle is there
