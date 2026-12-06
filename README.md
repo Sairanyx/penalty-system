@@ -5,11 +5,10 @@
   </picture>
 </p>
 
-<p align="center"><b>Scoring how an RC car drives, from four ceiling cameras.</b></p>
+<p align="center"><b>Scoring how an RC car drives from four ceiling cameras.</b></p>
 
-## Abstract
 
-TAPE watches an RC car on a taped track with four ceiling cameras and gives it a penalty every 40 ms: 0 on the centre line, rising as it drifts, up to 100 off the track. It finds the car in every frame with a YOLO model, turns the pixels into floor positions in metres with a calibrated camera model, fuses the four cameras, and scores each position against a map of the track. It works per lap and live while the car drives, and the penalty is meant as a reward signal for training autonomous cars.
+TAPE watches an RC car on a taped track with four ceiling cameras and gives it a penalty every 40 ms: 0 on the centre line, rising as it gets closer to orange track bounds, up to 100 off the track. It finds the car in every frame with a YOLO model, turns the pixels into floor positions in metres with a calibrated camera model, fuses the four cameras, and scores each position against a map of the track. It works per lap and live while the car drives, and the penalty is meant as a reward signal for training autonomous cars.
 
 ## 1. Setup
 
