@@ -44,7 +44,7 @@ For every part:
 - how it works, in one or two lines
 - libraries used
 - input and output
-- what was planned, what was dropped and why (plan vs result, see `history/docs/team_plan/`)
+- what was planned, what was dropped and why (plan vs result)
 - a picture or a short clip of the process
 
 ## 4. Accuracy
@@ -95,7 +95,7 @@ Rehearse the full demo twice in the lab, from turning on the cameras to the fina
 
 - Hetvi puts the report together and submits it.
 - Everyone gives their part: the docs in `docs/<part>/README.md` are the starting point.
-- Plan vs result from `history/docs/team_plan/`, accuracy numbers and the next steps go in too.
+- Plan vs result, accuracy numbers and the next steps go in too.
 
 ## Thank you
 

@@ -26,7 +26,7 @@ uv run python scripts/live/live.py --follow <session being recorded>
 | Tab | What you do there |
 |---|---|
 | **Run** | Record a new session (name, notes, Start, Stop) and process it, or process a recorded one, from any step. Old results are kept as `<session>_old_<date>_<time>` unless you tick Overwrite. |
-| **Results** | Pick a session. You see the car path, the penalties, the score and the numbered tape touches with their tile, then the same for one lap, and the live maps. Download single files or everything as one zip. Old results are listed under their session. |
+| **Results** | Pick a session. You see the car path, the penalties, the score, the numbered tape touches with their tile and the car drawn to scale, then the same for one lap, and the live maps. Download single files or everything as one zip. Old results are listed under their session. |
 | **Live** | Record a new session with the live map, or play a recording as if live. Stop saves the live maps and runs the full pipeline, the map gets smaller and the progress box bigger. |
 | **Cameras** | A small view of all 4 cameras, to check them before recording. It uses the cameras' low quality stream, so it is not smooth. |
 

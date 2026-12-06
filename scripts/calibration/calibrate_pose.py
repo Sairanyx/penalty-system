@@ -60,7 +60,7 @@ def solve(world_points, image_points, camera_matrix, distortion):
     world = np.vstack(world_points).astype(np.float64)
     image = np.vstack(image_points).astype(np.float64)
 
-    # where must the camera be to see these floor points at these pixels?
+    # Where the camera has to be to see these floor points at these pixels
     ok, rvec, tvec = cv2.solvePnP(world, image, camera_matrix, distortion, flags=cv2.SOLVEPNP_SQPNP)
     rvec, tvec = cv2.solvePnPRefineLM(world, image, camera_matrix, distortion, rvec, tvec)
 

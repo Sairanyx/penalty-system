@@ -44,8 +44,6 @@ The training footage was recorded under bright lighting. The lighting tests summ
 
 We first tried reading an ArUco marker (ID 0) from the car's roof. We scanned extracted frames, inspected crops, checked sharper and near-stationary frames, and tried different marker dictionaries and corner refinement settings. The roof marker was too small in the footage to decode reliably frame by frame, so we switched to detecting the car itself with YOLO.
 
-See the [ArUco experiment scripts](../../history/scripts/aruco_experiments) and [printed marker](../../history/car_marker).
-
 <!-- Optional: add a crop showing how small the roof marker appears in the camera footage. -->
 
 ## The Light detection tests

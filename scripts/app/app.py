@@ -38,13 +38,14 @@ LIVE_MAP_BIG = 560            # the live map while the car drives
 LIVE_MAP_SMALL = 260          # the live map while the full pipeline runs after it
 
 
-# ---------- the look ----------
+# ---------- CSS ----------
 
 NAME = "TAPE"                # the name of the system
 LOGO = config.PROJECT_ROOT / "assets" / "logo" / "tape_logo_dark_transparent.png"
 ICON = config.PROJECT_ROOT / "assets" / "logo" / "tape_icon.png"
 
 # Rajdhani everywhere, the text boxes stay in a fixed width font so the progress bars line up
+
 CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap');
 .gradio-container, .gradio-container * { font-family: 'Rajdhani', sans-serif !important; }
@@ -70,7 +71,8 @@ textarea { font-family: 'JetBrains Mono', monospace !important; font-size: 14px 
 .gradio-container .terminal .title { font-family: 'JetBrains Mono', monospace !important; color: #F38C5C; font-weight: 700; }
 """
 
-# the colours of the track itself, measured from a camera picture
+# The colours of the track itself that are measured from a camera picture
+
 BACKGROUND = "#2B2C2C"       # a darker shade of the grey mats
 PANEL = "#444544"            # the dark mats
 BORDER = "#646868"           # the grey mats
@@ -287,7 +289,7 @@ def live_view(text):
 
 # ---------- Run ----------
 
-recording = None          # the running recording, so the stop button can stop it
+recording = None          # the running recording so the stop button can stop it
 
 
 def run_pipeline(name, start_step, overwrite):
@@ -307,7 +309,7 @@ def run_pipeline(name, start_step, overwrite):
     bars = {}                             # each progress bar, only its newest state
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
     for line in process.stdout:
-        line = line.replace("\x1b[A", "").rstrip()       # remove the terminal's "line up" codes
+        line = line.replace("\x1b[A", "").rstrip()         # remove the terminal's "line up" codes
         if line == "":
             continue
         if "%|" in line:                                   # a progress bar update
@@ -489,9 +491,6 @@ def show_cameras():
 # ---------- the page ----------
 
 
-
-
-
 with gr.Blocks(title=NAME) as app:
     gr.HTML(f'<img src="/gradio_api/file={LOGO}" alt="{NAME}" style="height:80px">')
 
@@ -588,6 +587,7 @@ with gr.Blocks(title=NAME) as app:
             timer = gr.Timer(0.2, active=False)                           # 5 pictures per second
 
     # what happens when you pick or click something
+    
     start_button.click(start_recording, inputs=[new_name, new_notes], outputs=[progress, recording_folder])
     stop_button.click(stop_recording, inputs=recording_folder, outputs=progress, show_progress="hidden"
                       ).then(refresh_lists, outputs=[session, recorded])           # the new session in the lists

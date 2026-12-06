@@ -1,8 +1,9 @@
-# Start and finish line in metres in the world frame. Set by hand, not made by make_track_map.py.
-# For this map it is across the right straight, just ahead of where the car starts.
-# Wide enough to also catch a car that is off the track on the outside (right end 2.4).
-# The left end stops at the inner tape (x 0.7 at this height), not inside the infield,
+# Start and finish line in metres in the world frame. This was set by hand and not made by
+# make_track_map.py.
+# We made it wide enough so it catches the car that is off the track on the outside.
+# The left side of it stops at the inner tape
 # so a car cutting across the infield does not cross it by accident.
-# A lap counts +1 when the car crosses it forwards and -1 when it crosses it backwards,
+# A lap counts +1 when the car crosses it forwards and -1 when it crosses it backwards
 # so going back and forth over the line does not add laps.
+
 start_line: [[0.65, 0.75], [2.4, 0.75]]

@@ -30,12 +30,14 @@ Whole-run outputs in `data/processed/<session>/penalties/`:
 - `score.txt`: session totals and a one-line summary for every lap.
 - `track_events.png`: whole-run map coloured by penalty.
 - `track_events_laps.png`: side-by-side lap maps.
+- `track_cars.png`: the car drawn to scale every 60 cm, in the direction of travel, coloured by penalty.
 
 Per-lap outputs in `data/processed/<session>/laps/lapN/`:
 
 - `penalty.csv`: rows for lap `N` with the same columns as the whole-run file.
 - `score.txt`: score values for that lap only.
 - `track_events.png`: one large map for lap `N` only.
+- `track_cars.png`: the car drawn to scale for lap `N` only.
 
 Lap 0 is before the start line. The last lap is marked `(not finished)` because it may end before the car completes the next crossing.
 
