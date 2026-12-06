@@ -92,14 +92,13 @@ Copy `.env.example` to `.env` and set `CAMERA_PASSWORD` first. All commands: [do
 | `docs/` | One folder per part |
 | `tests/` | Tests: `uv run python -m unittest discover tests` |
 | `data/` | Recordings and results, not in git |
-| `history/` | Earlier approaches, kept for the report |
 
 ## 6. Documentation
 
 | Part | Doc |
 |---|---|
 | Capture and flash sync | [docs/capture_and_preparation](docs/capture_and_preparation/README.md) |
-| Training and detection | [docs/training](docs/training/README.md), [docs/detection](docs/detection/README.md) |
+| Training and detection | [docs/detection](docs/detection/README.md) |
 | Calibration and track map | [docs/calibration](docs/calibration/) |
 | Fusion | [docs/fusion](docs/fusion/README.md) |
 | Penalties | [docs/penalties](docs/penalties/README.md) |

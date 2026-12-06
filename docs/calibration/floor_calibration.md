@@ -14,9 +14,7 @@ Where every camera hangs and where it looks, in metres. The board lies flat on t
 
 ![Board placements](images/board_placements.png)
 
-![Placements p9 to p11](images/new_placements_p9_p11.jpg)
-
-- 13 placements, p1 to p13. p9 to p13 were added at the seams between cameras.
+- 13 placements, p1 to p13. p1 to p8 (orange) came first, p9 to p13 (yellow) were added at the seams between cameras.
 - A camera sees the board best near the other end of the track, looking across.
 - p12 is seen by no camera.
 
