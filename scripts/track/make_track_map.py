@@ -129,7 +129,7 @@ def main():
     top = make_top_view(frames, cameras)
 
     # orange: found in every camera image first, then the masks are put together in the top view
-    # (Claudia's plan: every camera that sees a spot is used, not just the best one)
+    # (every camera that sees a spot is used, not just the best one)
     orange = merge_masks({cam: orange_mask(frame) for cam, frame in frames.items()}, cameras)
     orange = cv2.dilate(remove_small(orange), disc(GROW))                # close the gaps where cameras join
     rings = rings_around_origin(orange)[:2]                  # the bigger one is the outer boundary
