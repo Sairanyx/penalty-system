@@ -1,6 +1,6 @@
 # Next steps
 
-What is done, and what could come next. Each open idea has a short opinion.
+What is done, and what could come next.
 
 ## Done
 
@@ -19,28 +19,22 @@ What is done, and what could come next. Each open idea has a short opinion.
 - **Checkpoints:** write to a temporary file and rename it when complete, so a stopped step leaves no half file.
 - **Frame cuts named by their settings:** for example `training/fps3/`, so cuts with another `--fps` never mix.
 
-> Opinion: small and useful. Do it when there is time.
-
 ## 2. Storage and sync
 
 - One shared place for all sessions, for example **Cloudflare R2** with `rclone` (10 GB free).
 - Always upload the result files, the big videos only when needed.
-
-> Opinion: the simplest good option. The school OneDrive blocks rclone.
 
 ## 3. The physical track
 
 - Tile names, boards and track: done (`docs/calibration/tile_map*.pdf`).
 - Still to do: a "start here" mark 30 cm before the start line, assembly steps, a photo from above.
 
-> Opinion: important. If the track moves a few cm, the calibration no longer fits.
+This matters: if the track moves a few cm, the calibration no longer fits.
 
-## 4. Clean code and docs
+## 4. Docs
 
-- Docstrings for every file and function, comments that explain why.
-- Everyone documents their own part in `docs/<part>/`.
-- A setup page for a new person, a list of problems and fixes, short notes on decisions.
-- Remove old scripts and unused branches.
+- A setup page for a new lab, with its own cameras and track.
+- A list of known problems and their fixes.
 
 ## 5. Checks per run
 
@@ -61,18 +55,16 @@ What is done, and what could come next. Each open idea has a short opinion.
 | A person writes down every tape touch, compare with `events.csv` | How many touches the system finds or invents |
 | A second flash at the end of a run | The sync stays right for the whole run |
 
-> Opinion: the first and the third are the two to do first.
+The first and the third come first.
 
 ## 8. Reinforcement learning
 
-The RL class cars run a model trained in a simulator (SAC in DonkeySim). Nothing measures how it drives on the real track. TAPE can.
+The lab's autonomous RC cars run a model trained in a simulator (SAC in DonkeySim). Nothing measures how it drives on the real track. TAPE can.
 
 - **Score real runs:** penalty per lap, tape touches, lap times and the path.
 - **Synced logs:** our positions and penalties joined with the car's steering and throttle (`log.csv`, written with `POLICY_DEBUG` on) by Unix time. Needs the same clock (NTP) or a steering twitch the cameras see.
 - **Episodes:** one CSV per lap or crash with state, reward and a done flag, made after the run.
-- **Later:** a live stop signal, more than one car, docs so the class can run it alone.
-
-> Opinion: the best way to continue the project, as part time work for credits (17 credits is about 460 hours).
+- **Later:** a live stop signal, more than one car.
 
 ## 9. Useful beyond RL
 
@@ -83,5 +75,5 @@ The RL class cars run a model trained in a simulator (SAC in DonkeySim). Nothing
 ## Suggested order
 
 1. Reliability tests (7)
-2. RL episode files with the RL class cars (8)
+2. RL episode files (8)
 3. Checks per run (5), storage (2), safer runs (1)
