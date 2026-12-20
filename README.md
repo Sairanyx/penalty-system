@@ -112,6 +112,16 @@ The results are in `data/processed/demo/`. Look at these first:
 | `penalties/events.csv` | every tape touch: time, level, lap and floor tile |
 | `penalties/score.txt` | the score of the run |
 
+Or do the same in the app, in the browser:
+
+```bash
+uv run python scripts/app/app.py
+```
+
+1. Open http://127.0.0.1:7860.
+2. **Run** tab: pick the session `demo` and press **Run pipeline**.
+3. **Results** tab: press **Refresh list** and pick `demo` to see the maps, the laps, the score and every tape touch.
+
 ### With the cameras
 
 ```bash
