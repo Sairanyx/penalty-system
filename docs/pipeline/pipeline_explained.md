@@ -53,4 +53,4 @@ Outputs: a penalty every 40 ms, a list of tape touches, a score, a coloured map 
 
 - Proof of accuracy: the car on known floor spots, and a person counting tape touches
 - Cloud storage like S3 or Cloudflare R2, so the whole team can upload, download and sync sessions
-- Using it with the RL class cars, see `docs/next_steps.md`
+- Using it to score reinforcement learning cars, see `docs/next_steps.md`

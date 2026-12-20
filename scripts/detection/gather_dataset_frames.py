@@ -1,19 +1,21 @@
 """Collect extracted camera frames for YOLO annotation.
 
-Run from the repository root with the shared OneDrive data folder mounted
-at the path below. The script samples up to 25 JPEGs per camera in each
-selected session and copies them into data/raw_annotation_pool.
+Run from the repository root, after cutting the videos into frames with
+scripts/data_preparation/vid_to_photos.py. The script samples up to 25 JPEGs
+per camera in each selected session and copies them into data/raw_annotation_pool.
+Set DATA_DIR in .env if the data folder is somewhere else.
 """
 
 import os
 import glob
 import shutil
 
-onedrive_root = "/mnt/c/Users/Claudia/OneDrive - Turun ammattikorkeakoulu/Rednic Eduard's files - data"
-processed_dir = os.path.join(onedrive_root, "processed")
+from penalty_system import config
+
+processed_dir = str(config.processed_dir())
 
 if not os.path.exists(processed_dir):
-    print(f"Error: Could not locate 'processed' folder inside {onedrive_root}")
+    print(f"Error: there is no folder {processed_dir}")
     exit(1)
 
 print(f"Reading frames from: {processed_dir}")

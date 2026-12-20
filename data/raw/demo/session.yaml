@@ -1,0 +1,12 @@
+date: '2026-12-11'
+notes: 'demo: two full laps, everything outside the track is blacked out'
+flash_frames:
+  cam1: 118
+  cam2: 109
+  cam3: 117
+  cam4: 105
+flash_ms:
+  cam1: 3913
+  cam2: 3259
+  cam3: 3590
+  cam4: 3073

@@ -1,5 +1,5 @@
 """
-Car detections in pixels (Claudia's YOLO csv, one per camera) -> car positions on the floor in metres.
+Car detections in pixels (the YOLO csv, one per camera) -> car positions on the floor in metres.
 
     uv run python scripts/fusion/detections_to_world.py --session 2026-10-26_s07_laps
 
@@ -8,7 +8,7 @@ Input:  data/processed/<session>/detections/cam1.csv ... cam4.csv
         x, y = centre of the car box in pixels of the original video (2880 x 1616)
 Output: data/processed/<session>/world/cam1.csv ... cam4.csv
         columns: frame, time_ms, x_m, y_m, confidence
-        This is what fusion (Shahana) reads.
+        This is what fusion reads.
 """
 
 import argparse
@@ -24,7 +24,7 @@ CAMERAS = ["cam1", "cam2", "cam3", "cam4"]
 
 
 def read_detections(path):
-    """Claudia's csv -> list of rows as dicts. Columns are found by their name, so the order does not matter."""
+    """Detection csv -> list of rows as dicts. Columns are found by their name, so the order does not matter."""
     with open(path, newline="") as f:
         return list(csv.DictReader(f))
 
