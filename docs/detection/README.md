@@ -28,25 +28,39 @@ The [frame sampler](../../scripts/detection/gather_dataset_frames.py) collects u
 
 The [detection script](../../scripts/detection/detect_car.py) runs the available cameras in parallel at inference size 512. Each camera starts at its sync flash, or at frame zero if no flash index is available. The script saves only the highest-confidence box per frame. Frames without a detection have no CSV row.
 
-<!-- Add a Roboflow dataset screenshot here with the dataset version, image counts, train/validation/test split, and box rules for partially visible cars. -->
-
 ## Results
 
-The [pipeline overview](../pipeline/pipeline_explained.md) reports **1.00 precision** and **0.99 recall** for the Roboflow model.
+| Measure on the validation images | Value |
+| --- | ---: |
+| Precision | 1.00 |
+| Recall | 0.99 |
+| mAP50 | 0.994 |
+| mAP50-95 | 0.840 |
 
-<!-- Add the Roboflow training screenshot here with the evaluation split, mAP, training image size, epochs, and augmentations. -->
+![Training curves of the YOLO26s model](images/training_curve.png)
+
+*Left, the score on the validation images. Right, the box loss. The best weights come from epoch 230: after that the training loss keeps falling, but the validation score no longer improves.*
+
+| Training setting | Value |
+| --- | --- |
+| Where | Roboflow, with Ultralytics 8.4.55 |
+| Start weights | `yolo26s.pt`, pretrained |
+| Classes | 1, the car |
+| Image size, batch | 512, 32 |
+| Epochs | up to 300, stops after 90 without improvement |
+| Augmentations | mosaic, left-right flip, colour (HSV), shift, scale, random erasing |
+
+The numbers, the settings and the curves are read from the model file itself, `models/weights.pt`.
 
 ## Limitations and next
 
 The training footage was recorded under bright lighting. The lighting tests summarize confidence on saved detections. To measure missed cars and false detections by lighting level, evaluate the model on labeled frames from each condition.
 
-## The initial Approach and why it failed(Aruco)
+## First approach: an ArUco marker
 
 We first tried reading an ArUco marker (ID 0) from the car's roof. We scanned extracted frames, inspected crops, checked sharper and near-stationary frames, and tried different marker dictionaries and corner refinement settings. The roof marker was too small in the footage to decode reliably frame by frame, so we switched to detecting the car itself with YOLO.
 
-<!-- Optional: add a crop showing how small the roof marker appears in the camera footage. -->
-
-## The Light detection tests
+## Lighting tests
 
 We ran the same detector on six lighting levels across four cameras. In the darkest session, the room lights were off and the track was lit by cloudy daylight.
 
