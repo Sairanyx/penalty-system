@@ -10,6 +10,10 @@ data/**
 *.mov
 *.HEIC
 
+# The demo recording is in git, so everyone can try the pipeline without cameras
+!data/raw/demo/
+!data/raw/demo/*
+
 # Models
 *.pt
 *.pth
