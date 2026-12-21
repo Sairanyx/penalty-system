@@ -178,3 +178,7 @@ Built as an R&D project at Turku University of Applied Sciences (Turku AMK), in 
 ## License
 
 [AGPL-3.0](LICENSE), the license of the YOLO library and model this project builds on. The Rajdhani font in `assets/fonts/` is under the [SIL Open Font License](assets/fonts/OFL.txt).
+
+---
+
+Part of my portfolio. More projects and my studies: [journey-to-ai-robotics](https://github.com/Sairanyx/journey-to-ai-robotics)
